@@ -311,18 +311,35 @@ export async function getBelibayarChannels(runtimeEnv?: RuntimeEnv): Promise<{
   channels: BelibayarChannel[];
   groups: BelibayarChannelGroup[];
   source: 'api' | 'fallback';
+  error?: string;
+  debug: {
+    hasApiKey: boolean;
+    hasSecretKey: boolean;
+    baseUrl: string;
+    isSandbox: boolean;
+    path: string;
+  };
 }> {
   const { apiKey, secretKey, baseUrl, isSandbox } = getBelibayarConfig(runtimeEnv);
+  const path = isSandbox ? '/direct/v1/sandbox/channels' : '/direct/v1/channels';
+  const debug = {
+    hasApiKey: Boolean(apiKey),
+    hasSecretKey: Boolean(secretKey),
+    baseUrl,
+    isSandbox,
+    path,
+  };
 
   if (!apiKey || !secretKey) {
     return {
       channels: FALLBACK_BELIBAYAR_CHANNELS,
       groups: groupBelibayarChannels(FALLBACK_BELIBAYAR_CHANNELS),
       source: 'fallback',
+      error: 'BELIBAYAR_API_KEY atau BELIBAYAR_SECRET_KEY kosong di runtime environment.',
+      debug,
     };
   }
 
-  const path = isSandbox ? '/direct/v1/sandbox/channels' : '/direct/v1/channels';
   const signature = createHmac('sha256', secretKey).update(path).digest('hex');
 
   try {
@@ -334,11 +351,26 @@ export async function getBelibayarChannels(runtimeEnv?: RuntimeEnv): Promise<{
       },
     });
 
-    if (!response.ok) {
-      throw new Error(`Belibayar channels request failed with HTTP ${response.status}`);
+    const rawText = await response.text();
+    let payload: BelibayarChannelsResponse | null = null;
+    try {
+      payload = JSON.parse(rawText) as BelibayarChannelsResponse;
+    } catch {
+      payload = null;
     }
 
-    const payload = (await response.json()) as BelibayarChannelsResponse;
+    if (!response.ok) {
+      const errMsg = `HTTP ${response.status}: ${payload?.messages || rawText.slice(0, 200)}`;
+      console.warn('[belibayar] Channels API error:', errMsg);
+      return {
+        channels: FALLBACK_BELIBAYAR_CHANNELS,
+        groups: groupBelibayarChannels(FALLBACK_BELIBAYAR_CHANNELS),
+        source: 'fallback',
+        error: errMsg,
+        debug,
+      };
+    }
+
     const channels = payload?.data?.channels;
 
     if (payload?.success && Array.isArray(channels) && channels.length > 0) {
@@ -346,15 +378,26 @@ export async function getBelibayarChannels(runtimeEnv?: RuntimeEnv): Promise<{
         channels,
         groups: groupBelibayarChannels(channels),
         source: 'api',
+        debug,
       };
     }
-  } catch (error) {
-    console.warn('[belibayar] Gagal mengambil channel dari API, menggunakan fallback:', error);
-  }
 
-  return {
-    channels: FALLBACK_BELIBAYAR_CHANNELS,
-    groups: groupBelibayarChannels(FALLBACK_BELIBAYAR_CHANNELS),
-    source: 'fallback',
-  };
+    return {
+      channels: FALLBACK_BELIBAYAR_CHANNELS,
+      groups: groupBelibayarChannels(FALLBACK_BELIBAYAR_CHANNELS),
+      source: 'fallback',
+      error: payload?.messages || 'API mengembalikan daftar channel kosong.',
+      debug,
+    };
+  } catch (error) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    console.warn('[belibayar] Gagal mengambil channel dari API, menggunakan fallback:', errMsg);
+    return {
+      channels: FALLBACK_BELIBAYAR_CHANNELS,
+      groups: groupBelibayarChannels(FALLBACK_BELIBAYAR_CHANNELS),
+      source: 'fallback',
+      error: errMsg,
+      debug,
+    };
+  }
 }
