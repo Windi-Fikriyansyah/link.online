@@ -1,16 +1,15 @@
 import type { APIRoute } from 'astro';
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { getEnv } from '../../../lib/env';
 import { getTransactionByReference, updateTransactionStatus } from '../../../lib/supabase';
 import { sendPaymentSuccessEmail } from '../../../lib/email';
 
 export const prerender = false;
 
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, locals }) => {
+  const runtimeEnv = locals.runtime?.env;
   const rawBody = Buffer.from(await request.arrayBuffer());
-  const webhookSecret =
-    import.meta.env.BELIBAYAR_WEBHOOK_SECRET?.trim() ||
-    process.env.BELIBAYAR_WEBHOOK_SECRET?.trim() ||
-    '';
+  const webhookSecret = getEnv('BELIBAYAR_WEBHOOK_SECRET', runtimeEnv);
 
   const signature = (
     request.headers.get('x-belibayar-signature') ||
@@ -55,28 +54,35 @@ export const POST: APIRoute = async ({ request }) => {
       const status = String(payload.status || '').trim().toLowerCase();
 
       if (reference && status) {
-        const existingTx = await getTransactionByReference(reference);
+        const existingTx = await getTransactionByReference(reference, runtimeEnv);
         const alreadyPaid = existingTx?.status?.toLowerCase() === 'paid';
 
-        await updateTransactionStatus(reference, status, payload);
+        await updateTransactionStatus(reference, status, payload, runtimeEnv);
 
         // Kirim email via Resend hanya saat transisi baru menjadi paid (mencegah email ganda saat retry)
         if (status === 'paid' && !alreadyPaid && existingTx?.customer_email) {
-          const emailPayload = {
-            to: existingTx.customer_email,
-            customerName: existingTx.customer_name || 'Pelanggan',
-            productTitle: existingTx.product_title,
-            reference,
-            transactionId: String(payload.transaction_id || existingTx.transaction_id || ''),
-            amount: Number(payload.amount || existingTx.amount || 0),
-            paymentChannel: String(payload.payment_channel || existingTx.payment_channel || ''),
-            paymentMethod: String(payload.payment_method || existingTx.payment_method || ''),
-          };
-
-          // Jalankan non-blocking agar webhook tetap membalas 200 OK dengan cepat
-          void sendPaymentSuccessEmail(emailPayload).catch((err) => {
+          const emailPromise = sendPaymentSuccessEmail(
+            {
+              to: existingTx.customer_email,
+              customerName: existingTx.customer_name || 'Pelanggan',
+              productTitle: existingTx.product_title,
+              reference,
+              transactionId: String(payload.transaction_id || existingTx.transaction_id || ''),
+              amount: Number(payload.amount || existingTx.amount || 0),
+              paymentChannel: String(payload.payment_channel || existingTx.payment_channel || ''),
+              paymentMethod: String(payload.payment_method || existingTx.payment_method || ''),
+            },
+            runtimeEnv
+          ).catch((err) => {
             console.error('[api/payment/callback] Gagal kirim email Resend:', err);
           });
+
+          // Di Cloudflare Workers gunakan ctx.waitUntil agar pengiriman email selesai meski response sudah dikirim
+          if (locals.runtime?.ctx?.waitUntil) {
+            locals.runtime.ctx.waitUntil(emailPromise);
+          } else {
+            void emailPromise;
+          }
         }
       }
     } else {

@@ -1,3 +1,5 @@
+import { getEnv, type RuntimeEnv } from './env';
+
 export interface PaymentSuccessEmailInput {
   to: string;
   customerName: string;
@@ -22,22 +24,19 @@ function formatRupiah(amount: number): string {
   return 'Rp ' + new Intl.NumberFormat('id-ID').format(amount);
 }
 
-export async function sendPaymentSuccessEmail(input: PaymentSuccessEmailInput): Promise<{
+export async function sendPaymentSuccessEmail(
+  input: PaymentSuccessEmailInput,
+  runtimeEnv?: RuntimeEnv
+): Promise<{
   sent: boolean;
   skipped?: boolean;
   id?: string;
   error?: string;
 }> {
-  const apiKey =
-    import.meta.env.RESEND_API_KEY?.trim() || process.env.RESEND_API_KEY?.trim() || '';
+  const apiKey = getEnv('RESEND_API_KEY', runtimeEnv);
   const fromEmail =
-    import.meta.env.RESEND_FROM_EMAIL?.trim() ||
-    process.env.RESEND_FROM_EMAIL?.trim() ||
-    'Webkite <onboarding@resend.dev>';
-  const defaultDownloadUrl =
-    import.meta.env.PRODUCT_DOWNLOAD_URL?.trim() ||
-    process.env.PRODUCT_DOWNLOAD_URL?.trim() ||
-    '';
+    getEnv('RESEND_FROM_EMAIL', runtimeEnv) || 'Webkite <onboarding@resend.dev>';
+  const defaultDownloadUrl = getEnv('PRODUCT_DOWNLOAD_URL', runtimeEnv);
 
   if (!apiKey) {
     console.warn('[resend] RESEND_API_KEY belum diisi di .env. Pengiriman email dilewati.');

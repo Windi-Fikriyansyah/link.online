@@ -5,8 +5,9 @@ import { getTransactionByReference } from '../../lib/supabase';
 
 export const prerender = false;
 
+const runtimeEnv = Astro.locals.runtime?.env;
 const reference = Astro.params.reference || '';
-const serverTx = reference ? await getTransactionByReference(reference) : null;
+const serverTx = reference ? await getTransactionByReference(reference, runtimeEnv) : null;
 
 function formatRupiah(amount: number) {
   return 'Rp ' + new Intl.NumberFormat('id-ID').format(amount);

@@ -1,4 +1,5 @@
 import { createHmac } from 'node:crypto';
+import { getEnv, type RuntimeEnv } from './env';
 
 export type BelibayarMethod = 'qris' | 'ewallet' | 'virtual_account' | 'card';
 
@@ -122,30 +123,28 @@ export interface BelibayarChargeResponse {
   data?: BelibayarChargeData;
 }
 
-function getBelibayarConfig() {
-  const apiKey = import.meta.env.BELIBAYAR_API_KEY?.trim() || process.env.BELIBAYAR_API_KEY?.trim();
-  const secretKey =
-    import.meta.env.BELIBAYAR_SECRET_KEY?.trim() || process.env.BELIBAYAR_SECRET_KEY?.trim();
-  const baseUrl = (
-    import.meta.env.BELIBAYAR_BASE_URL ||
-    process.env.BELIBAYAR_BASE_URL ||
-    'https://api.belibayar.id'
-  ).replace(/\/+$/, '');
-  const isSandbox =
-    String(import.meta.env.BELIBAYAR_SANDBOX || process.env.BELIBAYAR_SANDBOX || 'false').toLowerCase() ===
-    'true';
-  const callbackUrl =
-    import.meta.env.BELIBAYAR_CALLBACK_URL?.trim() || process.env.BELIBAYAR_CALLBACK_URL?.trim();
+function getBelibayarConfig(runtimeEnv?: RuntimeEnv) {
+  const apiKey = getEnv('BELIBAYAR_API_KEY', runtimeEnv);
+  const secretKey = getEnv('BELIBAYAR_SECRET_KEY', runtimeEnv);
+  const baseUrl = (getEnv('BELIBAYAR_BASE_URL', runtimeEnv) || 'https://api.belibayar.id').replace(
+    /\/+$/,
+    ''
+  );
+  const isSandbox = (getEnv('BELIBAYAR_SANDBOX', runtimeEnv) || 'false').toLowerCase() === 'true';
+  const callbackUrl = getEnv('BELIBAYAR_CALLBACK_URL', runtimeEnv);
 
   return { apiKey, secretKey, baseUrl, isSandbox, callbackUrl };
 }
 
-export async function createBelibayarCharge(input: BelibayarChargeInput): Promise<{
+export async function createBelibayarCharge(
+  input: BelibayarChargeInput,
+  runtimeEnv?: RuntimeEnv
+): Promise<{
   ok: boolean;
   status: number;
   payload: BelibayarChargeResponse;
 }> {
-  const { apiKey, secretKey, baseUrl, isSandbox, callbackUrl } = getBelibayarConfig();
+  const { apiKey, secretKey, baseUrl, isSandbox, callbackUrl } = getBelibayarConfig(runtimeEnv);
 
   if (!apiKey || !secretKey) {
     return {
@@ -240,12 +239,15 @@ export async function createBelibayarCharge(input: BelibayarChargeInput): Promis
   }
 }
 
-export async function getBelibayarPaymentStatus(reference: string): Promise<{
+export async function getBelibayarPaymentStatus(
+  reference: string,
+  runtimeEnv?: RuntimeEnv
+): Promise<{
   ok: boolean;
   status: number;
   payload: BelibayarChargeResponse;
 }> {
-  const { apiKey, secretKey, baseUrl, isSandbox } = getBelibayarConfig();
+  const { apiKey, secretKey, baseUrl, isSandbox } = getBelibayarConfig(runtimeEnv);
 
   if (!apiKey || !secretKey) {
     return {
@@ -305,12 +307,12 @@ export async function getBelibayarPaymentStatus(reference: string): Promise<{
   }
 }
 
-export async function getBelibayarChannels(): Promise<{
+export async function getBelibayarChannels(runtimeEnv?: RuntimeEnv): Promise<{
   channels: BelibayarChannel[];
   groups: BelibayarChannelGroup[];
   source: 'api' | 'fallback';
 }> {
-  const { apiKey, secretKey, baseUrl, isSandbox } = getBelibayarConfig();
+  const { apiKey, secretKey, baseUrl, isSandbox } = getBelibayarConfig(runtimeEnv);
 
   if (!apiKey || !secretKey) {
     return {

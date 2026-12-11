@@ -10,7 +10,8 @@ function parseRupiahToNumber(priceText: string): number {
   return digits ? Number.parseInt(digits, 10) : 0;
 }
 
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, locals }) => {
+  const runtimeEnv = locals.runtime?.env;
   try {
     const body = (await request.json().catch(() => null)) as {
       productTitle?: string;
@@ -75,22 +76,28 @@ export const POST: APIRoute = async ({ request }) => {
       );
     }
 
-    const result = await createBelibayarCharge({
-      amount,
-      method,
-      channel: method === 'qris' ? undefined : channel,
-      customerName,
-      customerEmail,
-    });
-
-    if (result.ok && result.payload.data) {
-      await saveCustomerAndTransaction({
+    const result = await createBelibayarCharge(
+      {
+        amount,
+        method,
+        channel: method === 'qris' ? undefined : channel,
         customerName,
         customerEmail,
-        productSlug: matchedProduct?.slug,
-        productTitle: matchedProduct?.title || String(body.productTitle || 'Produk Digital'),
-        chargeData: result.payload.data,
-      });
+      },
+      runtimeEnv
+    );
+
+    if (result.ok && result.payload.data) {
+      await saveCustomerAndTransaction(
+        {
+          customerName,
+          customerEmail,
+          productSlug: matchedProduct?.slug,
+          productTitle: matchedProduct?.title || String(body.productTitle || 'Produk Digital'),
+          chargeData: result.payload.data,
+        },
+        runtimeEnv
+      );
     }
 
     return new Response(JSON.stringify(result.payload), {

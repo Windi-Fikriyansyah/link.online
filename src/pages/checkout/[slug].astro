@@ -16,7 +16,8 @@ if (product.whatsappOrderUrl) {
   return Astro.redirect(product.whatsappOrderUrl);
 }
 
-const { groups } = await getBelibayarChannels();
+const runtimeEnv = Astro.locals.runtime?.env;
+const { groups } = await getBelibayarChannels(runtimeEnv);
 const firstChannel = groups[0]?.channels[0];
 ---
 

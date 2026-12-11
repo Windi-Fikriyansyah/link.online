@@ -4,7 +4,8 @@ import { getTransactionByReference, updateTransactionStatus } from '../../../../
 
 export const prerender = false;
 
-export const GET: APIRoute = async ({ params }) => {
+export const GET: APIRoute = async ({ params, locals }) => {
+  const runtimeEnv = locals.runtime?.env;
   const reference = String(params.reference || '').trim();
 
   if (!reference) {
@@ -15,11 +16,11 @@ export const GET: APIRoute = async ({ params }) => {
   }
 
   // 1. Cek langsung ke Belibayar Inquiry Status API
-  const inquiry = await getBelibayarPaymentStatus(reference);
+  const inquiry = await getBelibayarPaymentStatus(reference, runtimeEnv);
 
   if (inquiry.ok && inquiry.payload.data) {
     const liveStatus = String(inquiry.payload.data.status || 'pending').toLowerCase();
-    await updateTransactionStatus(reference, liveStatus, inquiry.payload.data);
+    await updateTransactionStatus(reference, liveStatus, inquiry.payload.data, runtimeEnv);
 
     return new Response(
       JSON.stringify({
@@ -39,7 +40,7 @@ export const GET: APIRoute = async ({ params }) => {
   }
 
   // 2. Fallback cek status terbaru dari Supabase (misalnya sudah diupdate via webhook)
-  const stored = await getTransactionByReference(reference);
+  const stored = await getTransactionByReference(reference, runtimeEnv);
   if (stored) {
     return new Response(
       JSON.stringify({

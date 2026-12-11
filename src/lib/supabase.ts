@@ -1,28 +1,21 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { BelibayarChargeData } from './belibayar';
+import { getEnv, type RuntimeEnv } from './env';
 
-let cachedClient: SupabaseClient | null = null;
-
-function getSupabaseAdmin(): SupabaseClient | null {
-  const url = import.meta.env.SUPABASE_URL?.trim() || process.env.SUPABASE_URL?.trim();
-  const serviceRoleKey =
-    import.meta.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+function getSupabaseAdmin(runtimeEnv?: RuntimeEnv): SupabaseClient | null {
+  const url = getEnv('SUPABASE_URL', runtimeEnv);
+  const serviceRoleKey = getEnv('SUPABASE_SERVICE_ROLE_KEY', runtimeEnv);
 
   if (!url || !serviceRoleKey) {
     return null;
   }
 
-  if (!cachedClient) {
-    cachedClient = createClient(url, serviceRoleKey, {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false,
-      },
-    });
-  }
-
-  return cachedClient;
+  return createClient(url, serviceRoleKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+  });
 }
 
 export interface SaveTransactionInput {
@@ -33,14 +26,17 @@ export interface SaveTransactionInput {
   chargeData: BelibayarChargeData;
 }
 
-export async function saveCustomerAndTransaction(input: SaveTransactionInput): Promise<{
+export async function saveCustomerAndTransaction(
+  input: SaveTransactionInput,
+  runtimeEnv?: RuntimeEnv
+): Promise<{
   saved: boolean;
   skipped?: boolean;
   customerId?: string;
   transactionRowId?: string;
   error?: string;
 }> {
-  const supabase = getSupabaseAdmin();
+  const supabase = getSupabaseAdmin(runtimeEnv);
 
   if (!supabase) {
     console.warn(
@@ -136,9 +132,10 @@ export interface StoredTransaction {
 }
 
 export async function getTransactionByReference(
-  reference: string
+  reference: string,
+  runtimeEnv?: RuntimeEnv
 ): Promise<StoredTransaction | null> {
-  const supabase = getSupabaseAdmin();
+  const supabase = getSupabaseAdmin(runtimeEnv);
   if (!supabase || !reference) return null;
 
   const { data, error } = await supabase
@@ -178,9 +175,10 @@ export async function getTransactionByReference(
 export async function updateTransactionStatus(
   reference: string,
   status: string,
-  rawPayload?: unknown
+  rawPayload?: unknown,
+  runtimeEnv?: RuntimeEnv
 ): Promise<boolean> {
-  const supabase = getSupabaseAdmin();
+  const supabase = getSupabaseAdmin(runtimeEnv);
   if (!supabase || !reference || !status) return false;
 
   const updateData: Record<string, unknown> = {
