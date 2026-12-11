@@ -1,0 +1,58 @@
+---
+interface Props {
+  bannerImage: string;
+  bannerAlt: string;
+  avatarImage: string;
+  avatarAlt: string;
+  name: string;
+  handle: string;
+  bio: string;
+}
+
+const { bannerImage, bannerAlt, avatarImage, avatarAlt, name, handle, bio } = Astro.props;
+---
+
+<!-- Cover Banner & Top Action -->
+<div class="relative w-full aspect-[16/9] bg-light-surface-container">
+  <img src={bannerImage} alt={bannerAlt} class="w-full h-full object-cover" />
+  <div class="absolute top-gutter-md right-gutter-md">
+    <button
+      id="copy-lynk-btn"
+      type="button"
+      class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs min-h-[36px] rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+    >
+      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">share</span>
+      <span id="copy-lynk-label" class="font-label text-label-md">Bagikan</span>
+    </button>
+  </div>
+</div>
+
+<!-- Profile Header (Centered Lynk.id Style) -->
+<header
+  class="px-page-margin md:px-gutter-lg pb-gutter-lg -mt-12 relative z-10 flex flex-col items-center text-center gap-gutter-sm"
+>
+  <img
+    src={avatarImage}
+    alt={avatarAlt}
+    class="w-24 h-24 rounded-full object-cover border-4 border-light-surface bg-light-surface-container"
+  />
+
+  <div class="flex flex-col items-center gap-gutter-xs">
+    <div class="flex items-center justify-center gap-gutter-xs">
+      <h1 class="font-headline text-headline-md text-light-on-surface">{name}</h1>
+      <span
+        class="material-symbols-outlined text-[20px] text-light-primary"
+        style="font-variation-settings: 'FILL' 1;"
+        title="Kreator Terverifikasi"
+        aria-label="Terverifikasi"
+      >
+        verified
+      </span>
+    </div>
+    <span class="font-label text-label-md text-light-on-surface-variant">{handle}</span>
+  </div>
+
+  <p class="font-body text-body-md text-light-on-surface-variant text-pretty max-w-md">
+    {bio}
+  </p>
+</header>

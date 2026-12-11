@@ -1,0 +1,309 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { allProducts, creatorProfile, type ProductDetail } from '../../data/storefront';
+
+export function getStaticPaths() {
+  return allProducts.map((product) => ({
+    params: { slug: product.slug },
+    props: { product },
+  }));
+}
+
+interface Props {
+  product: ProductDetail;
+}
+
+const { product } = Astro.props;
+const relatedProducts = allProducts.filter((item) => item.slug !== product.slug);
+---
+
+<Layout title={`${product.title} — ${creatorProfile.name}`}>
+  <div class="min-h-screen flex flex-col items-center justify-start md:py-gutter-xl md:px-gutter-md">
+    <div
+      class="w-full max-w-[540px] bg-light-surface md:rounded-xl md:border md:border-light-outline-variant overflow-hidden flex flex-col"
+    >
+      <!-- Top Navigation Bar -->
+      <header
+        class="sticky top-0 z-20 bg-light-surface/95 backdrop-blur border-b border-light-outline-variant px-page-margin md:px-gutter-lg py-gutter-sm flex items-center justify-between gap-gutter-sm"
+      >
+        <a
+          href="/"
+          class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs -ml-gutter-sm min-h-[36px] rounded-full text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+          <span class="font-label text-label-md">Kembali</span>
+        </a>
+
+        <a href="/" class="flex items-center gap-gutter-xs min-w-0">
+          <img
+            src={creatorProfile.avatarImage}
+            alt={creatorProfile.avatarAlt}
+            class="w-6 h-6 rounded-full object-cover border border-light-outline-variant shrink-0"
+          />
+          <span class="font-label text-label-md text-light-on-surface truncate">
+            {creatorProfile.name}
+          </span>
+        </a>
+
+        <button
+          id="share-product-btn"
+          type="button"
+          class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs min-h-[36px] rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+        >
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">share</span>
+          <span id="share-product-label" class="font-label text-label-md">Bagikan</span>
+        </button>
+      </header>
+
+      <!-- Hero Image -->
+      <div class="relative aspect-[16/10] w-full bg-light-surface-container">
+        <img src={product.image} alt={product.imageAlt} class="w-full h-full object-cover" />
+        {
+          product.badge && (
+            <span class="absolute top-gutter-md left-gutter-md px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">
+              {product.badge}
+            </span>
+          )
+        }
+      </div>
+
+      <!-- Main Product Details -->
+      <main class="px-page-margin md:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+        <!-- Title, Meta & Price -->
+        <section class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-label text-label-md text-light-primary">{product.meta}</span>
+            <span class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-on-surface-variant">
+              <span
+                class="material-symbols-outlined text-[15px] text-accent"
+                style="font-variation-settings: 'FILL' 1;"
+                aria-hidden="true"
+              >
+                star
+              </span>
+              {product.rating}
+            </span>
+          </div>
+
+          <h1 class="font-headline text-headline-md text-light-on-surface">{product.title}</h1>
+
+          <div class="flex items-baseline gap-gutter-sm pt-gutter-xs">
+            <span class="font-mono text-title-lg tabular-nums text-light-primary">
+              {product.price}
+            </span>
+            {
+              product.originalPrice && (
+                <span class="font-mono text-body-md tabular-nums text-light-on-surface-variant line-through">
+                  {product.originalPrice}
+                </span>
+              )
+            }
+          </div>
+
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty pt-gutter-xs">
+            {product.longDescription}
+          </p>
+        </section>
+
+        <!-- Primary CTA Box -->
+        <div class="flex flex-col gap-gutter-xs">
+          {
+            product.whatsappOrderUrl ? (
+              <a
+                href={product.whatsappOrderUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm min-h-[44px] rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change"
+              >
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  chat
+                </span>
+                <span class="font-label text-label-lg">{product.buttonLabel}</span>
+              </a>
+            ) : (
+              <a
+                href={`/checkout/${product.slug}`}
+                class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm min-h-[44px] rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change"
+              >
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  shopping_bag
+                </span>
+                <span class="font-label text-label-lg">{product.buttonLabel}</span>
+              </a>
+            )
+          }
+          <p class="text-center font-label text-label-sm text-light-on-surface-variant">
+            {creatorProfile.footerPaymentNote}
+          </p>
+        </div>
+
+        <!-- Highlights / Features -->
+        <section
+          class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm"
+        >
+          <h2 class="font-title text-title-md text-light-on-surface">Yang Kamu Dapatkan</h2>
+          <ul class="flex flex-col gap-gutter-sm">
+            {
+              product.highlights.map((point) => (
+                <li class="flex items-start gap-gutter-sm">
+                  <span
+                    class="material-symbols-outlined text-[18px] text-light-primary shrink-0 mt-[2px]"
+                    style="font-variation-settings: 'FILL' 1;"
+                    aria-hidden="true"
+                  >
+                    check_circle
+                  </span>
+                  <span class="font-body text-body-md text-light-on-surface">{point}</span>
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+
+        <!-- Custom Engine Request Banner (WhatsApp) -->
+        {
+          product.requestBanner && (
+            <section class="rounded-lg bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-start gap-gutter-sm">
+                <div class="w-9 h-9 rounded-md bg-light-surface-container flex items-center justify-center text-light-primary shrink-0">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    chat
+                  </span>
+                </div>
+                <div class="flex flex-col gap-gutter-xs">
+                  <h2 class="font-title text-title-md text-light-on-surface">
+                    {product.requestBanner.title}
+                  </h2>
+                  <p class="font-body text-body-md text-light-on-surface-variant">
+                    {product.requestBanner.description}
+                  </p>
+                </div>
+              </div>
+              <a
+                href={product.requestBanner.whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-[40px] rounded-md bg-light-surface-container-lowest text-light-primary border border-light-primary hover:bg-light-surface-container transition-colors duration-state-change"
+              >
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  chat
+                </span>
+                <span class="font-label text-label-md">{product.requestBanner.buttonLabel}</span>
+              </a>
+            </section>
+          )
+        }
+
+        <!-- Specifications Grid -->
+        <section class="flex flex-col gap-gutter-sm">
+          <h2 class="font-title text-title-md text-light-on-surface">Informasi Produk</h2>
+          <dl class="grid grid-cols-2 gap-gutter-sm">
+            {
+              product.specs.map((spec) => (
+                <div class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-sm flex flex-col gap-gutter-xs">
+                  <dt class="font-label text-label-sm text-light-on-surface-variant">
+                    {spec.label}
+                  </dt>
+                  <dd class="font-title text-body-md font-semibold text-light-on-surface">
+                    {spec.value}
+                  </dd>
+                </div>
+              ))
+            }
+          </dl>
+        </section>
+
+        <!-- FAQ Accordion -->
+        <section class="flex flex-col gap-gutter-sm">
+          <h2 class="font-title text-title-md text-light-on-surface">Pertanyaan Umum</h2>
+          <div class="flex flex-col gap-gutter-sm">
+            {
+              product.faqs.map((faq) => (
+                <details class="group rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md">
+                  <summary class="flex items-center justify-between gap-gutter-sm cursor-pointer list-none font-title text-body-md font-semibold text-light-on-surface">
+                    <span>{faq.question}</span>
+                    <span
+                      class="material-symbols-outlined text-[18px] text-light-on-surface-variant shrink-0 transition-transform duration-state-change group-open:rotate-180"
+                      aria-hidden="true"
+                    >
+                      expand_more
+                    </span>
+                  </summary>
+                  <p class="font-body text-body-md text-light-on-surface-variant pt-gutter-sm">
+                    {faq.answer}
+                  </p>
+                </details>
+              ))
+            }
+          </div>
+        </section>
+
+        <!-- Related Product -->
+        {
+          relatedProducts.length > 0 && (
+            <section class="flex flex-col gap-gutter-sm pt-gutter-xs">
+              <h2 class="font-title text-title-md text-light-on-surface">Produk Lainnya</h2>
+              {relatedProducts.map((item) => (
+                <a
+                  href={`/produk/${item.slug}`}
+                  class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm flex items-center gap-gutter-md hover:bg-light-surface-container-low hover:border-light-primary transition-colors duration-state-change"
+                >
+                  <img
+                    src={item.image}
+                    alt={item.imageAlt}
+                    class="w-20 h-20 rounded-md object-cover bg-light-surface-container shrink-0"
+                  />
+                  <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-md text-light-primary">{item.meta}</span>
+                    <h3 class="font-title text-title-md text-light-on-surface truncate">
+                      {item.title}
+                    </h3>
+                    <span class="font-mono text-mono-md tabular-nums text-light-on-surface">
+                      {item.price}
+                    </span>
+                  </div>
+                  <span
+                    class="material-symbols-outlined text-light-on-surface-variant text-[20px] shrink-0"
+                    aria-hidden="true"
+                  >
+                    chevron_right
+                  </span>
+                </a>
+              ))}
+            </section>
+          )
+        }
+      </main>
+
+      <!-- Footer -->
+      <footer
+        class="border-t border-light-outline-variant bg-light-surface-container-low px-page-margin md:px-gutter-lg py-gutter-md flex flex-col items-center text-center gap-gutter-xs"
+      >
+        <span class="font-label text-label-md text-light-on-surface-variant">
+          {creatorProfile.footerPaymentNote}
+        </span>
+        <span class="font-label text-label-md text-light-on-surface">
+          {creatorProfile.footerDomain}
+        </span>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const shareBtn = document.getElementById('share-product-btn');
+      const shareLabel = document.getElementById('share-product-label');
+      if (shareBtn && shareLabel) {
+        shareBtn.addEventListener('click', function () {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(window.location.href).catch(function () {});
+          }
+          shareLabel.textContent = 'Tautan Disalin';
+          setTimeout(function () {
+            shareLabel.textContent = 'Bagikan';
+          }, 2000);
+        });
+      }
+    })();
+  </script>
+</Layout>

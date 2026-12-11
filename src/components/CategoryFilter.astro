@@ -1,0 +1,36 @@
+---
+import type { CategoryOption } from '../data/storefront';
+
+interface Props {
+  categories: CategoryOption[];
+}
+
+const { categories } = Astro.props;
+---
+
+<!-- Category Filter Chips -->
+<div
+  role="tablist"
+  aria-label="Kategori produk digital"
+  class="flex flex-wrap items-center justify-center gap-gutter-xs"
+>
+  {
+    categories.map((cat, index) => {
+      const isActive = index === 0;
+      return (
+        <button
+          data-filter={cat.id}
+          aria-pressed={isActive ? 'true' : 'false'}
+          type="button"
+          class={
+            isActive
+              ? 'lynk-filter-chip inline-flex items-center justify-center px-gutter-md py-gutter-xs min-h-[36px] rounded-full bg-light-primary text-light-on-primary transition-colors duration-state-change'
+              : 'lynk-filter-chip inline-flex items-center justify-center px-gutter-md py-gutter-xs min-h-[36px] rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change'
+          }
+        >
+          <span class="font-label text-label-md">{cat.label}</span>
+        </button>
+      );
+    })
+  }
+</div>

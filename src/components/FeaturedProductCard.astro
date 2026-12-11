@@ -1,0 +1,82 @@
+---
+import type { ProductDetail } from '../data/storefront';
+
+interface Props {
+  product: ProductDetail;
+}
+
+const { product } = Astro.props;
+const detailHref = `/produk/${product.slug}`;
+---
+
+<!-- Featured Digital Product Block (Highlight Card) -->
+<article
+  data-category={product.category}
+  class="digital-item rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden flex flex-col"
+>
+  <a href={detailHref} class="relative aspect-[16/10] w-full bg-light-surface-container block group">
+    <img
+      src={product.image}
+      alt={product.imageAlt}
+      class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-surface-enter"
+    />
+    {
+      product.badge && (
+        <span class="absolute top-gutter-sm left-gutter-sm px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">
+          {product.badge}
+        </span>
+      )
+    }
+  </a>
+
+  <div class="p-gutter-md flex flex-col gap-gutter-sm">
+    <div class="flex items-center justify-between gap-gutter-sm">
+      <span class="font-label text-label-md text-light-primary">{product.meta}</span>
+      <span class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-on-surface-variant">
+        <span
+          class="material-symbols-outlined text-[15px] text-accent"
+          style="font-variation-settings: 'FILL' 1;"
+          aria-hidden="true"
+        >
+          star
+        </span>
+        {product.rating}
+      </span>
+    </div>
+
+    <a href={detailHref} class="hover:text-light-primary transition-colors duration-state-change">
+      <h2 class="font-title text-title-lg text-light-on-surface hover:text-light-primary transition-colors duration-state-change">
+        {product.title}
+      </h2>
+    </a>
+    <p class="font-body text-body-md text-light-on-surface-variant">{product.description}</p>
+
+    <div class="flex items-center justify-between gap-gutter-md pt-gutter-xs">
+      <div class="flex items-baseline gap-gutter-sm">
+        <span class="font-mono text-mono-md tabular-nums text-light-primary">{product.price}</span>
+        {
+          product.originalPrice && (
+            <span class="font-mono text-label-md tabular-nums text-light-on-surface-variant line-through">
+              {product.originalPrice}
+            </span>
+          )
+        }
+      </div>
+
+      <div class="flex items-center gap-gutter-xs">
+        <a
+          href={detailHref}
+          class="inline-flex items-center justify-center px-gutter-md py-gutter-sm min-h-[40px] rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change"
+        >
+          <span class="font-label text-label-md">Detail</span>
+        </a>
+        <a
+          href={`/checkout/${product.slug}`}
+          class="inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-[40px] rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change"
+        >
+          <span class="font-label text-label-lg">{product.buttonLabel}</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</article>

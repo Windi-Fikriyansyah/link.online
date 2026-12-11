@@ -1,0 +1,61 @@
+---
+import type { ProductDetail } from '../data/storefront';
+
+interface Props {
+  product: ProductDetail;
+}
+
+const { product } = Astro.props;
+const detailHref = `/produk/${product.slug}`;
+---
+
+<article
+  data-category={product.category}
+  class="digital-item rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm flex items-center gap-gutter-md"
+>
+  <a href={detailHref} class="shrink-0 block overflow-hidden rounded-md bg-light-surface-container">
+    <img
+      src={product.image}
+      alt={product.imageAlt}
+      class="w-24 h-24 rounded-md object-cover hover:scale-105 transition-transform duration-surface-enter"
+    />
+  </a>
+  <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
+    <span class="font-label text-label-md text-light-primary">{product.meta}</span>
+    <a href={detailHref}>
+      <h3 class="font-title text-title-md text-light-on-surface hover:text-light-primary transition-colors duration-state-change">
+        {product.title}
+      </h3>
+    </a>
+    <div class="flex items-center justify-between gap-gutter-sm pt-gutter-xs">
+      <span class="font-mono text-mono-md tabular-nums text-light-on-surface">{product.price}</span>
+      <div class="flex items-center gap-gutter-xs">
+        <a
+          href={detailHref}
+          class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs min-h-[36px] rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change"
+        >
+          <span class="font-label text-label-md">Detail</span>
+        </a>
+        {
+          product.whatsappOrderUrl ? (
+            <a
+              href={product.whatsappOrderUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center justify-center px-gutter-md py-gutter-xs min-h-[36px] rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change"
+            >
+              <span class="font-label text-label-md">{product.buttonLabel}</span>
+            </a>
+          ) : (
+            <a
+              href={`/checkout/${product.slug}`}
+              class="inline-flex items-center justify-center px-gutter-md py-gutter-xs min-h-[36px] rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change"
+            >
+              <span class="font-label text-label-md">{product.buttonLabel}</span>
+            </a>
+          )
+        }
+      </div>
+    </div>
+  </div>
+</article>

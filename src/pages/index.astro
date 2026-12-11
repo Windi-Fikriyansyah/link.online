@@ -1,0 +1,113 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ProfileHeader from '../components/ProfileHeader.astro';
+import CategoryFilter from '../components/CategoryFilter.astro';
+import FeaturedProductCard from '../components/FeaturedProductCard.astro';
+import ProductCard from '../components/ProductCard.astro';
+import {
+  creatorProfile,
+  categories,
+  featuredProduct,
+  catalogProducts,
+} from '../data/storefront';
+
+const totalProducts = 1 + catalogProducts.length;
+---
+
+<Layout title={creatorProfile.pageTitle}>
+  <div class="min-h-screen flex flex-col items-center justify-start md:py-gutter-xl md:px-gutter-md">
+    <!-- Lynk.id Centered Bio & Storefront Column -->
+    <div
+      class="w-full max-w-[540px] bg-light-surface md:rounded-xl md:border md:border-light-outline-variant overflow-hidden flex flex-col"
+    >
+      <ProfileHeader
+        bannerImage={creatorProfile.bannerImage}
+        bannerAlt={creatorProfile.bannerAlt}
+        avatarImage={creatorProfile.avatarImage}
+        avatarAlt={creatorProfile.avatarAlt}
+        name={creatorProfile.name}
+        handle={creatorProfile.handle}
+        bio={creatorProfile.bio}
+      />
+
+      <main class="px-page-margin md:px-gutter-lg pb-gutter-xl flex flex-col gap-gutter-lg">
+        <CategoryFilter categories={categories} />
+
+        <FeaturedProductCard product={featuredProduct} />
+
+        <!-- Section Title: Produk Digital Lainnya -->
+        <div class="flex items-center justify-between gap-gutter-sm pt-gutter-xs">
+          <h2 class="font-title text-title-md text-light-on-surface">Katalog Produk Digital</h2>
+          <span id="lynk-count" class="font-label text-label-md text-light-on-surface-variant">
+            {totalProducts} produk
+          </span>
+        </div>
+
+        <!-- Compact Stacked Digital Product Cards (Lynk.id Feed Style) -->
+        <div class="flex flex-col gap-gutter-md">
+          {catalogProducts.map((product) => <ProductCard product={product} />)}
+        </div>
+      </main>
+
+      <!-- Footer Pembayaran Otomatis -->
+      <footer
+        class="border-t border-light-outline-variant bg-light-surface-container-low px-page-margin md:px-gutter-lg py-gutter-md flex flex-col items-center text-center gap-gutter-xs"
+      >
+        <span class="font-label text-label-md text-light-on-surface-variant">
+          {creatorProfile.footerPaymentNote}
+        </span>
+        <span class="font-label text-label-md text-light-on-surface">
+          {creatorProfile.footerDomain}
+        </span>
+      </footer>
+    </div>
+  </div>
+
+  <script define:vars={{ shareUrl: creatorProfile.shareUrl }}>
+    (function () {
+      const chips = document.querySelectorAll('.lynk-filter-chip');
+      const items = document.querySelectorAll('.digital-item');
+      const countEl = document.getElementById('lynk-count');
+
+      chips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          const cat = chip.dataset.filter;
+          let count = 0;
+          items.forEach(function (item) {
+            const match = cat === 'semua' || item.dataset.category === cat;
+            if (match) {
+              item.classList.remove('hidden');
+              count += 1;
+            } else {
+              item.classList.add('hidden');
+            }
+          });
+          if (countEl) {
+            countEl.textContent = count + ' produk';
+          }
+          chips.forEach(function (c) {
+            const active = c.dataset.filter === cat;
+            c.setAttribute('aria-pressed', active ? 'true' : 'false');
+            c.className = active
+              ? 'lynk-filter-chip inline-flex items-center justify-center px-gutter-md py-gutter-xs min-h-[36px] rounded-full bg-light-primary text-light-on-primary transition-colors duration-state-change'
+              : 'lynk-filter-chip inline-flex items-center justify-center px-gutter-md py-gutter-xs min-h-[36px] rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change';
+          });
+        });
+      });
+
+      const copyBtn = document.getElementById('copy-lynk-btn');
+      const copyLabel = document.getElementById('copy-lynk-label');
+      if (copyBtn && copyLabel) {
+        copyBtn.addEventListener('click', function () {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(shareUrl).catch(function () {});
+          }
+          copyLabel.textContent = 'Tautan Disalin';
+          setTimeout(function () {
+            copyLabel.textContent = 'Bagikan';
+          }, 2000);
+        });
+      }
+    })();
+  </script>
+</Layout>

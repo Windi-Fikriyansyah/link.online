@@ -1,0 +1,628 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { creatorProfile } from '../../data/storefront';
+import { getTransactionByReference } from '../../lib/supabase';
+
+export const prerender = false;
+
+const reference = Astro.params.reference || '';
+const serverTx = reference ? await getTransactionByReference(reference) : null;
+
+function formatRupiah(amount: number) {
+  return 'Rp ' + new Intl.NumberFormat('id-ID').format(amount);
+}
+
+function formatDateId(iso: string) {
+  return new Date(iso).toLocaleString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+const rawStatus = String(serverTx?.status || 'pending').toLowerCase();
+const isSuccessStatus = ['paid', 'success', 'settled', 'completed'].includes(rawStatus);
+const isFailedStatus = ['expired', 'failed', 'cancelled', 'canceled'].includes(rawStatus);
+const isRetail =
+  serverTx?.payment_channel === 'INDOMARET' || serverTx?.payment_channel === 'ALFAMART';
+---
+
+<Layout title={`Pembayaran ${reference} — ${creatorProfile.name}`}>
+  <div class="min-h-screen flex flex-col items-center justify-start md:py-gutter-xl md:px-gutter-md">
+    <div
+      class="w-full max-w-[540px] bg-light-surface md:rounded-xl md:border md:border-light-outline-variant overflow-hidden flex flex-col"
+    >
+      <!-- Top Navigation Bar -->
+      <header
+        class="sticky top-0 z-20 bg-light-surface/95 backdrop-blur border-b border-light-outline-variant px-page-margin md:px-gutter-lg py-gutter-sm flex items-center justify-between gap-gutter-sm"
+      >
+        <a
+          href="/"
+          class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs -ml-gutter-sm min-h-[36px] rounded-full text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+          <span class="font-label text-label-md">Beranda</span>
+        </a>
+
+        <a href="/" class="flex items-center gap-gutter-xs min-w-0">
+          <img
+            src={creatorProfile.avatarImage}
+            alt={creatorProfile.avatarAlt}
+            class="w-6 h-6 rounded-full object-cover border border-light-outline-variant shrink-0"
+          />
+          <span class="font-label text-label-md text-light-on-surface truncate">
+            {creatorProfile.name}
+          </span>
+        </a>
+
+        <span class="font-label text-label-md text-light-primary">Pembayaran</span>
+      </header>
+
+      <main
+        id="payment-page-root"
+        data-reference={reference}
+        data-has-server={serverTx ? 'true' : 'false'}
+        data-initial-status={rawStatus}
+        class="px-page-margin md:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg"
+      >
+        <!-- Empty / Not Found Fallback -->
+        <section
+          id="payment-not-found"
+          class:list={[
+            'rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col items-center text-center gap-gutter-md',
+            serverTx ? 'hidden' : '',
+          ]}
+        >
+          <div class="w-12 h-12 rounded-full bg-light-surface-container flex items-center justify-center text-light-primary">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">receipt_long</span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 class="font-title text-title-lg text-light-on-surface">
+              Data Pembayaran Tidak Ditemukan
+            </h1>
+            <p class="font-body text-body-md text-light-on-surface-variant">
+              Transaksi dengan referensi <span class="font-mono">{reference}</span> tidak ditemukan
+              atau sesi browser sudah berakhir.
+            </p>
+          </div>
+          <a
+            href="/"
+            class="inline-flex items-center justify-center px-gutter-lg py-gutter-sm min-h-[40px] rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change"
+          >
+            <span class="font-label text-label-lg">Kembali ke Beranda</span>
+          </a>
+        </section>
+
+        <!-- Payment Content -->
+        <div id="payment-content" class:list={['flex flex-col gap-gutter-lg', serverTx ? '' : 'hidden']}>
+          <!-- SUCCESS VIEW -->
+          <section
+            id="payment-success-section"
+            class:list={[
+              'rounded-lg bg-light-surface-container-lowest border border-success/40 p-gutter-lg flex flex-col items-center text-center gap-gutter-md',
+              isSuccessStatus ? '' : 'hidden',
+            ]}
+          >
+            <div class="w-16 h-16 rounded-full bg-success/10 flex items-center justify-center text-success">
+              <span
+                class="material-symbols-outlined text-[36px]"
+                style="font-variation-settings: 'FILL' 1;"
+                aria-hidden="true"
+              >
+                check_circle
+              </span>
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-success">Pembayaran Diterima</span>
+              <h1 class="font-headline text-headline-md text-light-on-surface">
+                Pembayaran Berhasil!
+              </h1>
+              <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+                Terima kasih! Transaksi untuk
+                <strong id="success-product-title" class="text-light-on-surface">
+                  {serverTx?.product_title || 'produk kamu'}
+                </strong>
+                telah lunas. Link unduhan &amp; bukti transaksi akan dikirim ke email
+                <strong id="success-email-text" class="text-light-on-surface">
+                  {serverTx?.customer_email || 'kamu'}
+                </strong>.
+              </p>
+            </div>
+
+            <div class="w-full rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex items-center justify-between gap-gutter-sm">
+              <span class="font-label text-label-md text-light-on-surface-variant">Total Lunas</span>
+              <span
+                id="success-amount-display"
+                class="font-mono text-title-lg tabular-nums text-success"
+              >
+                {serverTx ? formatRupiah(serverTx.amount) : 'Rp 0'}
+              </span>
+            </div>
+
+            <a
+              href="/"
+              class="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-[44px] rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change"
+            >
+              <span class="font-label text-label-lg">Kembali ke Beranda</span>
+            </a>
+          </section>
+
+          <!-- FAILED / EXPIRED VIEW -->
+          <section
+            id="payment-failed-section"
+            class:list={[
+              'rounded-lg bg-light-surface-container-lowest border border-light-error/40 p-gutter-lg flex flex-col items-center text-center gap-gutter-md',
+              isFailedStatus ? '' : 'hidden',
+            ]}
+          >
+            <div class="w-16 h-16 rounded-full bg-light-error-container flex items-center justify-center text-light-error">
+              <span class="material-symbols-outlined text-[36px]" aria-hidden="true">error</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span id="failed-status-label" class="font-label text-label-md text-light-error">
+                {rawStatus === 'expired' ? 'Kedaluwarsa' : 'Pembayaran Gagal'}
+              </span>
+              <h1 class="font-headline text-headline-md text-light-on-surface">
+                Transaksi Tidak Dapat Dilanjutkan
+              </h1>
+              <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+                Batas waktu pembayaran telah berakhir atau transaksi dibatalkan. Silakan buat
+                transaksi baru untuk melanjutkan pembelian.
+              </p>
+            </div>
+            <a
+              id="retry-checkout-link"
+              href={serverTx?.product_slug ? `/checkout/${serverTx.product_slug}` : '/'}
+              class="w-full inline-flex items-center justify-center px-gutter-lg py-gutter-sm min-h-[44px] rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change"
+            >
+              <span class="font-label text-label-lg">Buat Pembayaran Baru</span>
+            </a>
+          </section>
+
+          <!-- PENDING VIEW -->
+          <div
+            id="payment-pending-section"
+            class:list={['flex flex-col gap-gutter-lg', isSuccessStatus || isFailedStatus ? 'hidden' : '']}
+          >
+            <!-- Status & Summary -->
+            <section
+              class="rounded-lg bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm"
+            >
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span
+                  id="payment-channel-badge"
+                  class="px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md"
+                >
+                  {serverTx?.payment_channel || serverTx?.payment_method || 'Pembayaran'}
+                </span>
+                <span
+                  id="payment-status-badge"
+                  class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary"
+                >
+                  Menunggu Pembayaran
+                </span>
+              </div>
+
+              <div class="flex flex-col gap-gutter-xs pt-gutter-xs">
+                <span class="font-label text-label-sm text-light-on-surface-variant">Produk</span>
+                <h1 id="payment-product-title" class="font-title text-title-md text-light-on-surface">
+                  {serverTx?.product_title || '-'}
+                </h1>
+              </div>
+
+              <div class="flex items-baseline justify-between gap-gutter-sm border-t border-light-outline-variant pt-gutter-sm">
+                <span class="font-label text-label-md text-light-on-surface-variant">Total Bayar</span>
+                <span
+                  id="payment-amount-display"
+                  class="font-mono text-title-lg tabular-nums text-light-primary"
+                >
+                  {serverTx ? formatRupiah(serverTx.amount) : 'Rp 0'}
+                </span>
+              </div>
+
+              <div
+                id="payment-expiry-row"
+                class:list={[
+                  'flex items-center justify-between gap-gutter-sm border-t border-light-outline-variant pt-gutter-sm',
+                  serverTx?.expired_at ? '' : 'hidden',
+                ]}
+              >
+                <span class="font-label text-label-sm text-light-on-surface-variant">Batas Waktu</span>
+                <span id="payment-expiry-display" class="font-mono text-label-md text-light-on-surface">
+                  {serverTx?.expired_at ? formatDateId(serverTx.expired_at) : '-'}
+                </span>
+              </div>
+            </section>
+
+            <!-- QRIS Box -->
+            <section
+              id="payment-qris-box"
+              class:list={[
+                'rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col items-center text-center gap-gutter-sm',
+                serverTx?.qr_url ? '' : 'hidden',
+              ]}
+            >
+              <h2 class="font-title text-title-md text-light-on-surface">Scan Kode QRIS</h2>
+              <div class="p-gutter-sm rounded-md bg-white border border-light-outline-variant">
+                <img
+                  id="payment-qr-img"
+                  src={serverTx?.qr_url || ''}
+                  alt="Kode QRIS Pembayaran"
+                  class="w-60 h-60 object-contain mx-auto"
+                />
+              </div>
+              <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+                Buka aplikasi m-banking atau e-wallet (GoPay, OVO, DANA, ShopeePay, BCA Mobile, dll.)
+                lalu scan kode QR di atas.
+              </p>
+              <a
+                id="payment-qr-download"
+                href={serverTx?.qr_url || '#'}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs min-h-[36px] rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change"
+              >
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span>
+                <span class="font-label text-label-md">Buka Gambar QR</span>
+              </a>
+            </section>
+
+            <!-- Virtual Account / Retail Code Box -->
+            <section
+              id="payment-va-box"
+              class:list={[
+                'rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm',
+                serverTx?.va_number ? '' : 'hidden',
+              ]}
+            >
+              <h2 id="payment-va-title" class="font-label text-label-md text-light-on-surface-variant">
+                {isRetail ? 'Kode Pembayaran Kasir' : 'Nomor Virtual Account'}
+              </h2>
+              <div
+                class="flex items-center justify-between gap-gutter-sm rounded-md bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-gutter-sm"
+              >
+                <span
+                  id="payment-va-number"
+                  class="font-mono text-title-lg tabular-nums text-light-on-surface break-all"
+                >
+                  {serverTx?.va_number || '-'}
+                </span>
+                <button
+                  id="copy-va-btn"
+                  type="button"
+                  class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs min-h-[34px] rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change shrink-0"
+                >
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>
+                  <span id="copy-va-label" class="font-label text-label-md">Salin</span>
+                </button>
+              </div>
+              <p id="payment-va-hint" class="font-body text-body-md text-light-on-surface-variant">
+                {
+                  isRetail
+                    ? 'Tunjukkan kode pembayaran di atas kepada kasir dan bayar sesuai nominal.'
+                    : 'Transfer tepat sesuai nominal di atas melalui ATM, m-banking, atau internet banking.'
+                }
+              </p>
+            </section>
+
+            <!-- Redirect / E-Wallet Box -->
+            <section
+              id="payment-redirect-box"
+              class:list={[
+                'rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm',
+                serverTx?.payment_url ? '' : 'hidden',
+              ]}
+            >
+              <p class="font-body text-body-md text-light-on-surface-variant">
+                Klik tombol di bawah untuk menyelesaikan pembayaran di aplikasi pembayaran pilihanmu.
+              </p>
+              <a
+                id="payment-redirect-link"
+                href={serverTx?.payment_url || '#'}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-[44px] rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change"
+              >
+                <span class="font-label text-label-lg">Lanjut ke Pembayaran</span>
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_outward</span>
+              </a>
+            </section>
+          </div>
+
+          <!-- Transaction Details (always visible for receipt) -->
+          <section
+            class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs"
+          >
+            <h2 class="font-title text-title-md text-light-on-surface pb-gutter-xs">
+              Detail Transaksi
+            </h2>
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-label text-label-sm text-light-on-surface-variant">Referensi</span>
+              <span id="payment-ref-display" class="font-mono text-label-sm text-light-on-surface">
+                {serverTx?.reference || reference}
+              </span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-label text-label-sm text-light-on-surface-variant">ID Transaksi</span>
+              <span id="payment-txid-display" class="font-mono text-label-sm text-light-on-surface">
+                {serverTx?.transaction_id || '-'}
+              </span>
+            </div>
+            <div
+              id="payment-email-row"
+              class:list={[
+                'flex items-center justify-between gap-gutter-sm',
+                serverTx?.customer_email ? '' : 'hidden',
+              ]}
+            >
+              <span class="font-label text-label-sm text-light-on-surface-variant">Email</span>
+              <span id="payment-email-display" class="font-body text-label-sm text-light-on-surface">
+                {serverTx?.customer_email || '-'}
+              </span>
+            </div>
+          </section>
+
+          <!-- Bottom Actions (for pending view) -->
+          <div
+            id="payment-pending-actions"
+            class:list={['grid grid-cols-2 gap-gutter-sm', isSuccessStatus || isFailedStatus ? 'hidden' : '']}
+          >
+            <a
+              id="change-method-link"
+              href={serverTx?.product_slug ? `/checkout/${serverTx.product_slug}` : '/'}
+              class="inline-flex items-center justify-center px-gutter-md py-gutter-sm min-h-[40px] rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change"
+            >
+              <span class="font-label text-label-md">Ganti Metode</span>
+            </a>
+            <a
+              href="/"
+              class="inline-flex items-center justify-center px-gutter-md py-gutter-sm min-h-[40px] rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change"
+            >
+              <span class="font-label text-label-md">Ke Beranda</span>
+            </a>
+          </div>
+        </div>
+      </main>
+
+      <!-- Footer -->
+      <footer
+        class="border-t border-light-outline-variant bg-light-surface-container-low px-page-margin md:px-gutter-lg py-gutter-md flex flex-col items-center text-center gap-gutter-xs"
+      >
+        <span class="font-label text-label-md text-light-on-surface-variant">
+          {creatorProfile.footerPaymentNote}
+        </span>
+        <span class="font-label text-label-md text-light-on-surface">
+          {creatorProfile.footerDomain}
+        </span>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.getElementById('payment-page-root');
+      const reference = root?.dataset.reference || '';
+      const hasServer = root?.dataset.hasServer === 'true';
+      let currentStatus = (root?.dataset.initialStatus || 'pending').toLowerCase();
+
+      const notFoundBox = document.getElementById('payment-not-found');
+      const contentBox = document.getElementById('payment-content');
+
+      const successSection = document.getElementById('payment-success-section');
+      const failedSection = document.getElementById('payment-failed-section');
+      const pendingSection = document.getElementById('payment-pending-section');
+      const pendingActions = document.getElementById('payment-pending-actions');
+
+      const successProductTitle = document.getElementById('success-product-title');
+      const successEmailText = document.getElementById('success-email-text');
+      const successAmountDisplay = document.getElementById('success-amount-display');
+      const failedStatusLabel = document.getElementById('failed-status-label');
+      const retryCheckoutLink = document.getElementById('retry-checkout-link') as HTMLAnchorElement | null;
+
+      const channelBadge = document.getElementById('payment-channel-badge');
+      const statusBadge = document.getElementById('payment-status-badge');
+      const productTitle = document.getElementById('payment-product-title');
+      const amountDisplay = document.getElementById('payment-amount-display');
+      const expiryRow = document.getElementById('payment-expiry-row');
+      const expiryDisplay = document.getElementById('payment-expiry-display');
+      const qrisBox = document.getElementById('payment-qris-box');
+      const qrImg = document.getElementById('payment-qr-img') as HTMLImageElement | null;
+      const qrDownload = document.getElementById('payment-qr-download') as HTMLAnchorElement | null;
+      const vaBox = document.getElementById('payment-va-box');
+      const vaTitle = document.getElementById('payment-va-title');
+      const vaNumber = document.getElementById('payment-va-number');
+      const vaHint = document.getElementById('payment-va-hint');
+      const redirectBox = document.getElementById('payment-redirect-box');
+      const redirectLink = document.getElementById('payment-redirect-link') as HTMLAnchorElement | null;
+      const refDisplay = document.getElementById('payment-ref-display');
+      const txidDisplay = document.getElementById('payment-txid-display');
+      const emailRow = document.getElementById('payment-email-row');
+      const emailDisplay = document.getElementById('payment-email-display');
+      const changeMethodLink = document.getElementById('change-method-link') as HTMLAnchorElement | null;
+
+      const SUCCESS_STATUSES = ['paid', 'success', 'settled', 'completed'];
+      const FAILED_STATUSES = ['expired', 'failed', 'cancelled', 'canceled'];
+
+      let pollTimer: number | null = null;
+
+      function applyStatusView(status: string) {
+        currentStatus = status.toLowerCase();
+
+        if (SUCCESS_STATUSES.includes(currentStatus)) {
+          pendingSection?.classList.add('hidden');
+          pendingActions?.classList.add('hidden');
+          failedSection?.classList.add('hidden');
+          successSection?.classList.remove('hidden');
+          if (pollTimer) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+          }
+          return;
+        }
+
+        if (FAILED_STATUSES.includes(currentStatus)) {
+          pendingSection?.classList.add('hidden');
+          pendingActions?.classList.add('hidden');
+          successSection?.classList.add('hidden');
+          if (failedStatusLabel) {
+            failedStatusLabel.textContent =
+              currentStatus === 'expired' ? 'Kedaluwarsa' : 'Pembayaran Gagal';
+          }
+          failedSection?.classList.remove('hidden');
+          if (pollTimer) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+          }
+        }
+      }
+
+      // Fallback hydrate from sessionStorage when server DB didn't return the row
+      if (!hasServer && reference) {
+        try {
+          const raw = sessionStorage.getItem('belibayar_tx_' + reference);
+          if (raw) {
+            const tx = JSON.parse(raw);
+            notFoundBox?.classList.add('hidden');
+            contentBox?.classList.remove('hidden');
+
+            if (channelBadge) {
+              channelBadge.textContent = tx.payment_channel || tx.payment_method || 'Pembayaran';
+            }
+            if (statusBadge) {
+              statusBadge.textContent =
+                tx.status === 'pending' ? 'Menunggu Pembayaran' : String(tx.status || 'Pending');
+            }
+            if (productTitle) productTitle.textContent = tx.product_title || '-';
+            if (successProductTitle) successProductTitle.textContent = tx.product_title || 'produk kamu';
+            if (typeof tx.amount === 'number') {
+              const formatted = 'Rp ' + new Intl.NumberFormat('id-ID').format(tx.amount);
+              if (amountDisplay) amountDisplay.textContent = formatted;
+              if (successAmountDisplay) successAmountDisplay.textContent = formatted;
+            }
+            if (tx.expired_at && expiryRow && expiryDisplay) {
+              expiryDisplay.textContent = new Date(tx.expired_at).toLocaleString('id-ID', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+              });
+              expiryRow.classList.remove('hidden');
+            }
+            if (tx.qr_url && qrisBox && qrImg && qrDownload) {
+              qrImg.src = tx.qr_url;
+              qrDownload.href = tx.qr_url;
+              qrisBox.classList.remove('hidden');
+            }
+            if (tx.va_number && vaBox && vaNumber) {
+              vaNumber.textContent = String(tx.va_number);
+              const isRetail =
+                tx.payment_channel === 'INDOMARET' || tx.payment_channel === 'ALFAMART';
+              if (vaTitle) {
+                vaTitle.textContent = isRetail ? 'Kode Pembayaran Kasir' : 'Nomor Virtual Account';
+              }
+              if (vaHint) {
+                vaHint.textContent = isRetail
+                  ? 'Tunjukkan kode pembayaran di atas kepada kasir dan bayar sesuai nominal.'
+                  : 'Transfer tepat sesuai nominal di atas melalui ATM, m-banking, atau internet banking.';
+              }
+              vaBox.classList.remove('hidden');
+            }
+            if (tx.payment_url && redirectBox && redirectLink) {
+              redirectLink.href = tx.payment_url;
+              redirectBox.classList.remove('hidden');
+            }
+            if (refDisplay) refDisplay.textContent = tx.reference || reference;
+            if (txidDisplay) txidDisplay.textContent = tx.transaction_id || '-';
+            if (tx.customer_email && emailRow && emailDisplay) {
+              emailDisplay.textContent = tx.customer_email;
+              if (successEmailText) successEmailText.textContent = tx.customer_email;
+              emailRow.classList.remove('hidden');
+            }
+            if (tx.product_slug) {
+              const checkoutUrl = '/checkout/' + encodeURIComponent(tx.product_slug);
+              if (changeMethodLink) changeMethodLink.href = checkoutUrl;
+              if (retryCheckoutLink) retryCheckoutLink.href = checkoutUrl;
+            }
+            if (tx.status) {
+              applyStatusView(String(tx.status));
+            }
+          }
+        } catch (_e) {}
+      }
+
+      let isChecking = false;
+
+      async function checkPaymentStatus() {
+        if (!reference || isChecking) return;
+        if (SUCCESS_STATUSES.includes(currentStatus) || FAILED_STATUSES.includes(currentStatus)) {
+          return;
+        }
+
+        isChecking = true;
+        try {
+          const res = await fetch('/api/payment/status/' + encodeURIComponent(reference), {
+            cache: 'no-store',
+          });
+          const payload = await res.json().catch(() => null);
+
+          if (res.ok && payload?.success && payload?.data?.status) {
+            const newStatus = String(payload.data.status).toLowerCase();
+
+            // Sinkronkan juga ke sessionStorage
+            try {
+              const raw = sessionStorage.getItem('belibayar_tx_' + reference);
+              if (raw) {
+                const parsed = JSON.parse(raw);
+                parsed.status = newStatus;
+                sessionStorage.setItem('belibayar_tx_' + reference, JSON.stringify(parsed));
+              }
+            } catch (_e) {}
+
+            applyStatusView(newStatus);
+          }
+        } catch (_err) {
+          // Abaikan error sementara, akan dicoba lagi di interval berikutnya
+        } finally {
+          isChecking = false;
+        }
+      }
+
+      // Mulai polling otomatis tiap 3 detik & saat user kembali ke tab ini
+      const isContentVisible = contentBox && !contentBox.classList.contains('hidden');
+      if (
+        isContentVisible &&
+        reference &&
+        !SUCCESS_STATUSES.includes(currentStatus) &&
+        !FAILED_STATUSES.includes(currentStatus)
+      ) {
+        checkPaymentStatus();
+        pollTimer = window.setInterval(checkPaymentStatus, 3000);
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') {
+            checkPaymentStatus();
+          }
+        });
+      }
+
+      const copyVaBtn = document.getElementById('copy-va-btn');
+      const copyVaLabel = document.getElementById('copy-va-label');
+      copyVaBtn?.addEventListener('click', function () {
+        const val = (vaNumber?.textContent || '').trim();
+        if (!val || val === '-') return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(val).catch(function () {});
+        }
+        if (copyVaLabel) {
+          copyVaLabel.textContent = 'Disalin';
+          setTimeout(function () {
+            copyVaLabel.textContent = 'Salin';
+          }, 2000);
+        }
+      });
+    })();
+  </script>
+</Layout>

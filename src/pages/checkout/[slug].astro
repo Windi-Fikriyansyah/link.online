@@ -1,0 +1,382 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { allProducts, creatorProfile } from '../../data/storefront';
+import { getBelibayarChannels } from '../../lib/belibayar';
+
+export const prerender = false;
+
+const { slug } = Astro.params;
+const product = allProducts.find((p) => p.slug === slug);
+
+if (!product) {
+  return Astro.redirect('/');
+}
+
+if (product.whatsappOrderUrl) {
+  return Astro.redirect(product.whatsappOrderUrl);
+}
+
+const { groups } = await getBelibayarChannels();
+const firstChannel = groups[0]?.channels[0];
+---
+
+<Layout title={`Checkout ${product.title} — ${creatorProfile.name}`}>
+  <div class="min-h-screen flex flex-col items-center justify-start md:py-gutter-xl md:px-gutter-md">
+    <div
+      class="w-full max-w-[540px] bg-light-surface md:rounded-xl md:border md:border-light-outline-variant overflow-hidden flex flex-col"
+    >
+      <!-- Top Navigation Bar -->
+      <header
+        class="sticky top-0 z-20 bg-light-surface/95 backdrop-blur border-b border-light-outline-variant px-page-margin md:px-gutter-lg py-gutter-sm flex items-center justify-between gap-gutter-sm"
+      >
+        <a
+          href={`/produk/${product.slug}`}
+          class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs -ml-gutter-sm min-h-[36px] rounded-full text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+          <span class="font-label text-label-md">Kembali</span>
+        </a>
+
+        <a href="/" class="flex items-center gap-gutter-xs min-w-0">
+          <img
+            src={creatorProfile.avatarImage}
+            alt={creatorProfile.avatarAlt}
+            class="w-6 h-6 rounded-full object-cover border border-light-outline-variant shrink-0"
+          />
+          <span class="font-label text-label-md text-light-on-surface truncate">
+            {creatorProfile.name}
+          </span>
+        </a>
+
+        <span class="font-label text-label-md text-light-primary">Checkout</span>
+      </header>
+
+      <main class="px-page-margin md:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+        <!-- Product Summary Card -->
+        <section
+          class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm flex items-center gap-gutter-md"
+        >
+          <img
+            src={product.image}
+            alt={product.imageAlt}
+            class="w-20 h-20 rounded-md object-cover bg-light-surface-container shrink-0"
+          />
+          <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-primary">{product.meta}</span>
+            <h1 class="font-title text-title-md text-light-on-surface">{product.title}</h1>
+            <div class="flex items-baseline gap-gutter-sm">
+              <span class="font-mono text-mono-md tabular-nums text-light-primary">
+                {product.price}
+              </span>
+              {
+                product.originalPrice && (
+                  <span class="font-mono text-label-sm tabular-nums text-light-on-surface-variant line-through">
+                    {product.originalPrice}
+                  </span>
+                )
+              }
+            </div>
+          </div>
+        </section>
+
+        <!-- Buyer Details -->
+        <section class="flex flex-col gap-gutter-md">
+          <h2 class="font-title text-title-md text-light-on-surface">Data Pembeli</h2>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="buyer-name" class="font-label text-label-md text-light-on-surface">
+              Nama Lengkap
+            </label>
+            <input
+              id="buyer-name"
+              type="text"
+              autocomplete="name"
+              placeholder="Nama lengkap kamu"
+              class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary"
+            />
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="buyer-email" class="font-label text-label-md text-light-on-surface">
+              Email untuk kirim link unduhan
+            </label>
+            <input
+              id="buyer-email"
+              type="email"
+              autocomplete="email"
+              placeholder="nama@email.com"
+              class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary"
+            />
+          </div>
+        </section>
+
+        <!-- Payment Methods (Belibayar) -->
+        <section class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <h2 class="font-title text-title-md text-light-on-surface">Metode Pembayaran</h2>
+            <span id="selected-pay-label" class="font-label text-label-sm text-light-primary">
+              {firstChannel ? firstChannel.name : 'Pilih metode'}
+            </span>
+          </div>
+
+          <input
+            id="selected-pay-method"
+            type="hidden"
+            value={firstChannel ? firstChannel.method : ''}
+          />
+          <input
+            id="selected-pay-channel"
+            type="hidden"
+            value={firstChannel ? (firstChannel.method === 'qris' ? '' : firstChannel.code) : ''}
+          />
+
+          <div class="flex flex-col gap-gutter-md">
+            {
+              groups.map((group) => (
+                <div class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">
+                    {group.label}
+                  </span>
+                  <div class="grid grid-cols-2 gap-gutter-xs">
+                    {group.channels.map((ch) => {
+                      const isSelected =
+                        firstChannel &&
+                        ch.code === firstChannel.code &&
+                        ch.method === firstChannel.method;
+                      const channelPayload = ch.method === 'qris' ? '' : ch.code;
+                      return (
+                        <button
+                          type="button"
+                          data-pay-method={ch.method}
+                          data-pay-channel={channelPayload}
+                          data-pay-name={ch.name}
+                          aria-pressed={isSelected ? 'true' : 'false'}
+                          class:list={[
+                            'pay-opt flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded-md border text-left transition-colors duration-state-change',
+                            isSelected
+                              ? 'border-light-primary bg-light-surface-container text-light-primary'
+                              : 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low',
+                          ]}
+                        >
+                          {ch.logo_url ? (
+                            <img
+                              src={ch.logo_url}
+                              alt={ch.name}
+                              loading="lazy"
+                              class="h-5 w-8 object-contain shrink-0 rounded-sm bg-white p-[2px]"
+                            />
+                          ) : (
+                            <span
+                              class="material-symbols-outlined text-[18px] shrink-0 opacity-80"
+                              aria-hidden="true"
+                            >
+                              {ch.method === 'qris'
+                                ? 'qr_code_2'
+                                : ch.method === 'ewallet'
+                                  ? 'account_balance_wallet'
+                                  : ch.method === 'card'
+                                    ? 'credit_card'
+                                    : ch.code === 'INDOMARET' || ch.code === 'ALFAMART'
+                                      ? 'storefront'
+                                      : 'account_balance'}
+                            </span>
+                          )}
+                          <span class="font-label text-label-md truncate">{ch.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))
+            }
+          </div>
+        </section>
+
+        <div
+          id="checkout-error"
+          role="alert"
+          class="hidden rounded-md bg-light-error-container text-light-on-error-container px-gutter-md py-gutter-sm font-body text-body-md"
+        >
+        </div>
+
+        <!-- Submit Button -->
+        <div class="flex flex-col gap-gutter-xs pt-gutter-xs">
+          <button
+            id="confirm-pay-btn"
+            type="button"
+            data-product-slug={product.slug}
+            data-product-title={product.title}
+            data-product-price={product.price}
+            data-cta-label={product.ctaModalLabel}
+            class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm min-h-[44px] rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-60 disabled:cursor-not-allowed transition-colors duration-state-change"
+          >
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">lock</span>
+            <span id="confirm-pay-label" class="font-label text-label-lg">
+              {product.ctaModalLabel}
+            </span>
+          </button>
+          <p class="text-center font-label text-label-sm text-light-on-surface-variant">
+            {creatorProfile.footerPaymentNote}
+          </p>
+        </div>
+      </main>
+
+      <!-- Footer -->
+      <footer
+        class="border-t border-light-outline-variant bg-light-surface-container-low px-page-margin md:px-gutter-lg py-gutter-md flex flex-col items-center text-center gap-gutter-xs"
+      >
+        <span class="font-label text-label-md text-light-on-surface-variant">
+          {creatorProfile.footerPaymentNote}
+        </span>
+        <span class="font-label text-label-md text-light-on-surface">
+          {creatorProfile.footerDomain}
+        </span>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const nameInput = document.getElementById('buyer-name') as HTMLInputElement | null;
+      const emailInput = document.getElementById('buyer-email') as HTMLInputElement | null;
+      const methodInput = document.getElementById('selected-pay-method') as HTMLInputElement | null;
+      const channelInput = document.getElementById('selected-pay-channel') as HTMLInputElement | null;
+      const selectedLabel = document.getElementById('selected-pay-label');
+      const errorBox = document.getElementById('checkout-error');
+      const confirmBtn = document.getElementById('confirm-pay-btn') as HTMLButtonElement | null;
+      const confirmLabel = document.getElementById('confirm-pay-label');
+
+      const defaultCtaText = confirmBtn?.dataset.ctaLabel || 'Bayar & Unduh Otomatis';
+
+      function showError(msg: string) {
+        if (!errorBox) return;
+        errorBox.textContent = msg;
+        errorBox.classList.remove('hidden');
+      }
+
+      function clearError() {
+        if (!errorBox) return;
+        errorBox.textContent = '';
+        errorBox.classList.add('hidden');
+      }
+
+      const payButtons = document.querySelectorAll('.pay-opt');
+      const activeClasses = [
+        'border-light-primary',
+        'bg-light-surface-container',
+        'text-light-primary',
+      ];
+      const inactiveClasses = [
+        'border-light-outline-variant',
+        'bg-light-surface-container-lowest',
+        'text-light-on-surface',
+        'hover:bg-light-surface-container-low',
+      ];
+
+      payButtons.forEach(function (opt) {
+        opt.addEventListener('click', function () {
+          const el = opt as HTMLElement;
+          payButtons.forEach(function (btn) {
+            btn.setAttribute('aria-pressed', 'false');
+            btn.classList.remove(...activeClasses);
+            btn.classList.add(...inactiveClasses);
+          });
+          el.setAttribute('aria-pressed', 'true');
+          el.classList.remove(...inactiveClasses);
+          el.classList.add(...activeClasses);
+
+          if (methodInput) methodInput.value = el.dataset.payMethod || '';
+          if (channelInput) channelInput.value = el.dataset.payChannel || '';
+          if (selectedLabel) selectedLabel.textContent = el.dataset.payName || '';
+          clearError();
+        });
+      });
+
+      confirmBtn?.addEventListener('click', async function () {
+        clearError();
+
+        const customerName = (nameInput?.value || '').trim();
+        const customerEmail = (emailInput?.value || '').trim();
+        const method = (methodInput?.value || '').trim();
+        const channel = (channelInput?.value || '').trim();
+        const productSlug = confirmBtn.dataset.productSlug || '';
+        const productTitle = confirmBtn.dataset.productTitle || '';
+        const priceText = confirmBtn.dataset.productPrice || '';
+
+        if (!customerName) {
+          showError('Silakan masukkan nama lengkap kamu terlebih dahulu.');
+          nameInput?.focus();
+          return;
+        }
+
+        if (!customerEmail || !customerEmail.includes('@')) {
+          showError('Silakan masukkan alamat email yang valid.');
+          emailInput?.focus();
+          return;
+        }
+
+        if (!method) {
+          showError('Silakan pilih metode pembayaran.');
+          return;
+        }
+
+        confirmBtn.disabled = true;
+        if (confirmLabel) confirmLabel.textContent = 'Membuat Pembayaran...';
+
+        try {
+          const res = await fetch('/api/payment/charge', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              productTitle,
+              priceText,
+              customerName,
+              customerEmail,
+              method,
+              channel,
+            }),
+          });
+
+          const result = await res.json().catch(() => null);
+
+          if (!res.ok || !result?.success || !result?.data) {
+            showError(result?.messages || 'Gagal membuat transaksi pembayaran. Silakan coba lagi.');
+            confirmBtn.disabled = false;
+            if (confirmLabel) confirmLabel.textContent = defaultCtaText;
+            return;
+          }
+
+          const tx = result.data;
+          const storedPayload = {
+            reference: tx.reference,
+            transaction_id: tx.transaction_id || null,
+            product_slug: productSlug || null,
+            product_title: productTitle,
+            amount: tx.amount,
+            currency: tx.currency || 'IDR',
+            payment_method: tx.payment_method,
+            payment_channel: tx.payment_channel || selectedLabel?.textContent || null,
+            status: tx.status || 'pending',
+            va_number: tx.va_number || null,
+            qr_url: tx.qr_url || null,
+            qr_content: tx.qr_content || null,
+            payment_url: tx.checkout_url || tx.payment_url || tx.redirect_url || tx.deeplink || null,
+            expired_at: typeof tx.expired_at === 'number' ? new Date(tx.expired_at * 1000).toISOString() : null,
+            customer_name: customerName,
+            customer_email: customerEmail,
+          };
+
+          try {
+            sessionStorage.setItem('belibayar_tx_' + tx.reference, JSON.stringify(storedPayload));
+          } catch (_e) {}
+
+          window.location.href = '/pembayaran/' + encodeURIComponent(tx.reference);
+        } catch (_err) {
+          showError('Koneksi bermasalah saat membuat pembayaran. Silakan coba lagi.');
+          confirmBtn.disabled = false;
+          if (confirmLabel) confirmLabel.textContent = defaultCtaText;
+        }
+      });
+    })();
+  </script>
+</Layout>

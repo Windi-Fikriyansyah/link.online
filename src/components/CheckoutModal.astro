@@ -1,0 +1,613 @@
+---
+import { getBelibayarChannels } from '../lib/belibayar';
+
+const { groups } = await getBelibayarChannels();
+const firstChannel = groups[0]?.channels[0];
+---
+
+<!-- Quick Checkout Modal -->
+<div
+  id="checkout-modal"
+  class="hidden fixed inset-0 z-50 bg-light-on-surface/50 flex items-center justify-center p-gutter-md"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="modal-product-title"
+>
+  <div
+    class="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-xl bg-light-surface border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md"
+  >
+    <!-- Header -->
+    <div class="flex items-start justify-between gap-gutter-md">
+      <div class="flex flex-col gap-gutter-xs">
+        <span id="modal-step-badge" class="font-label text-label-md text-light-primary">
+          Checkout Cepat
+        </span>
+        <h3 id="modal-product-title" class="font-title text-title-lg text-light-on-surface">
+          Nama Produk
+        </h3>
+        <span
+          id="modal-product-price"
+          class="font-mono text-mono-md tabular-nums text-light-primary"
+        >
+          Rp 0
+        </span>
+      </div>
+      <button
+        id="close-modal-btn"
+        type="button"
+        aria-label="Tutup jendela checkout"
+        class="w-9 h-9 rounded-full bg-light-surface-container-lowest border border-light-outline-variant flex items-center justify-center text-light-on-surface hover:bg-light-surface-container shrink-0"
+      >
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+      </button>
+    </div>
+
+    <!-- STEP 1: Checkout Form -->
+    <div id="checkout-form-view" class="flex flex-col gap-gutter-md">
+      <div class="flex flex-col gap-gutter-xs">
+        <label for="buyer-name" class="font-label text-label-md text-light-on-surface">
+          Nama Lengkap
+        </label>
+        <input
+          id="buyer-name"
+          type="text"
+          autocomplete="name"
+          placeholder="Nama lengkap kamu"
+          class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary"
+        />
+      </div>
+
+      <div class="flex flex-col gap-gutter-xs">
+        <label for="buyer-email" class="font-label text-label-md text-light-on-surface">
+          Email untuk kirim link unduhan
+        </label>
+        <input
+          id="buyer-email"
+          type="email"
+          autocomplete="email"
+          placeholder="nama@email.com"
+          class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary"
+        />
+      </div>
+
+      <div class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span class="font-label text-label-md text-light-on-surface">Metode Pembayaran</span>
+          <span id="selected-pay-label" class="font-label text-label-sm text-light-primary">
+            {firstChannel ? firstChannel.name : 'Pilih metode'}
+          </span>
+        </div>
+
+        <input
+          id="selected-pay-method"
+          type="hidden"
+          value={firstChannel ? firstChannel.method : ''}
+        />
+        <input
+          id="selected-pay-channel"
+          type="hidden"
+          value={firstChannel ? (firstChannel.method === 'qris' ? '' : firstChannel.code) : ''}
+        />
+
+        <div class="max-h-[210px] overflow-y-auto pr-1 flex flex-col gap-gutter-sm">
+          {
+            groups.map((group) => (
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-light-on-surface-variant">
+                  {group.label}
+                </span>
+                <div class="grid grid-cols-2 gap-gutter-xs">
+                  {group.channels.map((ch) => {
+                    const isSelected =
+                      firstChannel &&
+                      ch.code === firstChannel.code &&
+                      ch.method === firstChannel.method;
+                    const channelPayload = ch.method === 'qris' ? '' : ch.code;
+                    return (
+                      <button
+                        type="button"
+                        data-pay-method={ch.method}
+                        data-pay-channel={channelPayload}
+                        data-pay-name={ch.name}
+                        aria-pressed={isSelected ? 'true' : 'false'}
+                        class:list={[
+                          'pay-opt flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded-md border text-left transition-colors duration-state-change',
+                          isSelected
+                            ? 'border-light-primary bg-light-surface-container text-light-primary'
+                            : 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low',
+                        ]}
+                      >
+                        {ch.logo_url ? (
+                          <img
+                            src={ch.logo_url}
+                            alt={ch.name}
+                            loading="lazy"
+                            class="h-5 w-8 object-contain shrink-0 rounded-sm bg-white p-[2px]"
+                          />
+                        ) : (
+                          <span
+                            class="material-symbols-outlined text-[18px] shrink-0 opacity-80"
+                            aria-hidden="true"
+                          >
+                            {ch.method === 'qris'
+                              ? 'qr_code_2'
+                              : ch.method === 'ewallet'
+                                ? 'account_balance_wallet'
+                                : ch.method === 'card'
+                                  ? 'credit_card'
+                                  : ch.code === 'INDOMARET' || ch.code === 'ALFAMART'
+                                    ? 'storefront'
+                                    : 'account_balance'}
+                          </span>
+                        )}
+                        <span class="font-label text-label-md truncate">{ch.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+
+      <div
+        id="checkout-error"
+        role="alert"
+        class="hidden rounded-md bg-light-error-container text-light-on-error-container px-gutter-md py-gutter-sm font-body text-body-md"
+      >
+      </div>
+
+      <button
+        id="confirm-pay-btn"
+        type="button"
+        class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm min-h-[44px] rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-60 disabled:cursor-not-allowed transition-colors duration-state-change"
+      >
+        <span id="confirm-pay-label" class="font-label text-label-lg">
+          Bayar &amp; Unduh Otomatis
+        </span>
+      </button>
+    </div>
+
+    <!-- STEP 2: Payment Instruction View (QRIS / Virtual Account / Redirect) -->
+    <div id="checkout-payment-view" class="hidden flex flex-col gap-gutter-md">
+      <!-- Status & Summary -->
+      <div
+        class="rounded-lg bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm"
+      >
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span
+            id="payment-channel-badge"
+            class="px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md"
+          >
+            QRIS
+          </span>
+          <span
+            id="payment-status-badge"
+            class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary"
+          >
+            Menunggu Pembayaran
+          </span>
+        </div>
+
+        <div class="flex items-baseline justify-between gap-gutter-sm pt-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface-variant">Total Bayar</span>
+          <span
+            id="payment-amount-display"
+            class="font-mono text-title-lg tabular-nums text-light-primary"
+          >
+            Rp 0
+          </span>
+        </div>
+
+        <div
+          id="payment-expiry-row"
+          class="hidden flex items-center justify-between gap-gutter-sm border-t border-light-outline-variant pt-gutter-sm"
+        >
+          <span class="font-label text-label-sm text-light-on-surface-variant">Batas Waktu</span>
+          <span id="payment-expiry-display" class="font-mono text-label-md text-light-on-surface">
+            -
+          </span>
+        </div>
+      </div>
+
+      <!-- QRIS Display -->
+      <div
+        id="payment-qris-box"
+        class="hidden rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col items-center text-center gap-gutter-sm"
+      >
+        <span class="font-title text-title-md text-light-on-surface">Scan Kode QRIS</span>
+        <div class="p-gutter-sm rounded-md bg-white border border-light-outline-variant">
+          <img
+            id="payment-qr-img"
+            src=""
+            alt="Kode QRIS Pembayaran"
+            class="w-56 h-56 object-contain mx-auto"
+          />
+        </div>
+        <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+          Buka aplikasi m-banking atau e-wallet (GoPay, OVO, DANA, ShopeePay, BCA Mobile, dll.) lalu
+          scan QR di atas.
+        </p>
+        <a
+          id="payment-qr-download"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs min-h-[36px] rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change"
+        >
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span>
+          <span class="font-label text-label-md">Buka Gambar QR</span>
+        </a>
+      </div>
+
+      <!-- Virtual Account / Retail Code Display -->
+      <div
+        id="payment-va-box"
+        class="hidden rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm"
+      >
+        <span id="payment-va-title" class="font-label text-label-md text-light-on-surface-variant">
+          Nomor Virtual Account
+        </span>
+        <div
+          class="flex items-center justify-between gap-gutter-sm rounded-md bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-gutter-sm"
+        >
+          <span
+            id="payment-va-number"
+            class="font-mono text-title-lg tabular-nums text-light-on-surface break-all"
+          >
+            -
+          </span>
+          <button
+            id="copy-va-btn"
+            type="button"
+            class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs min-h-[34px] rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change shrink-0"
+          >
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>
+            <span id="copy-va-label" class="font-label text-label-md">Salin</span>
+          </button>
+        </div>
+        <p id="payment-va-hint" class="font-body text-body-md text-light-on-surface-variant">
+          Transfer tepat sesuai nominal di atas melalui ATM, m-banking, atau internet banking.
+        </p>
+      </div>
+
+      <!-- Redirect / E-Wallet Link Box -->
+      <div
+        id="payment-redirect-box"
+        class="hidden rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm"
+      >
+        <p class="font-body text-body-md text-light-on-surface-variant">
+          Klik tombol di bawah untuk menyelesaikan pembayaran di aplikasi pembayaran pilihanmu.
+        </p>
+        <a
+          id="payment-redirect-link"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-[44px] rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change"
+        >
+          <span class="font-label text-label-lg">Lanjut ke Pembayaran</span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_outward</span>
+        </a>
+      </div>
+
+      <!-- Transaction Metadata -->
+      <div class="flex flex-col gap-gutter-xs px-gutter-xs">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span class="font-label text-label-sm text-light-on-surface-variant">Referensi</span>
+          <span id="payment-ref-display" class="font-mono text-label-sm text-light-on-surface">
+            -
+          </span>
+        </div>
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span class="font-label text-label-sm text-light-on-surface-variant">ID Transaksi</span>
+          <span id="payment-txid-display" class="font-mono text-label-sm text-light-on-surface">
+            -
+          </span>
+        </div>
+      </div>
+
+      <!-- Footer Actions -->
+      <div class="grid grid-cols-2 gap-gutter-sm">
+        <button
+          id="payment-back-btn"
+          type="button"
+          class="inline-flex items-center justify-center px-gutter-md py-gutter-sm min-h-[40px] rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change"
+        >
+          <span class="font-label text-label-md">Ganti Metode</span>
+        </button>
+        <button
+          id="payment-done-btn"
+          type="button"
+          class="inline-flex items-center justify-center px-gutter-md py-gutter-sm min-h-[40px] rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change"
+        >
+          <span class="font-label text-label-md">Tutup</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const modal = document.getElementById('checkout-modal');
+    const modalStepBadge = document.getElementById('modal-step-badge');
+    const modalTitle = document.getElementById('modal-product-title');
+    const modalPrice = document.getElementById('modal-product-price');
+    const closeModalBtn = document.getElementById('close-modal-btn');
+
+    const formView = document.getElementById('checkout-form-view');
+    const paymentView = document.getElementById('checkout-payment-view');
+
+    const nameInput = document.getElementById('buyer-name') as HTMLInputElement | null;
+    const emailInput = document.getElementById('buyer-email') as HTMLInputElement | null;
+    const methodInput = document.getElementById('selected-pay-method') as HTMLInputElement | null;
+    const channelInput = document.getElementById('selected-pay-channel') as HTMLInputElement | null;
+    const selectedLabel = document.getElementById('selected-pay-label');
+    const errorBox = document.getElementById('checkout-error');
+    const confirmBtn = document.getElementById('confirm-pay-btn') as HTMLButtonElement | null;
+    const confirmLabel = document.getElementById('confirm-pay-label');
+
+    // Payment display elements
+    const channelBadge = document.getElementById('payment-channel-badge');
+    const statusBadge = document.getElementById('payment-status-badge');
+    const amountDisplay = document.getElementById('payment-amount-display');
+    const expiryRow = document.getElementById('payment-expiry-row');
+    const expiryDisplay = document.getElementById('payment-expiry-display');
+    const qrisBox = document.getElementById('payment-qris-box');
+    const qrImg = document.getElementById('payment-qr-img') as HTMLImageElement | null;
+    const qrDownload = document.getElementById('payment-qr-download') as HTMLAnchorElement | null;
+    const vaBox = document.getElementById('payment-va-box');
+    const vaTitle = document.getElementById('payment-va-title');
+    const vaNumber = document.getElementById('payment-va-number');
+    const vaHint = document.getElementById('payment-va-hint');
+    const copyVaBtn = document.getElementById('copy-va-btn');
+    const copyVaLabel = document.getElementById('copy-va-label');
+    const redirectBox = document.getElementById('payment-redirect-box');
+    const redirectLink = document.getElementById('payment-redirect-link') as HTMLAnchorElement | null;
+    const refDisplay = document.getElementById('payment-ref-display');
+    const txidDisplay = document.getElementById('payment-txid-display');
+    const paymentBackBtn = document.getElementById('payment-back-btn');
+    const paymentDoneBtn = document.getElementById('payment-done-btn');
+
+    let defaultCtaText = 'Bayar & Unduh Otomatis';
+    let currentVaValue = '';
+
+    function formatRupiah(amount: number) {
+      return 'Rp ' + new Intl.NumberFormat('id-ID').format(amount);
+    }
+
+    function formatExpiredAt(unixSec: number) {
+      const date = new Date(unixSec * 1000);
+      return date.toLocaleString('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    }
+
+    function showError(msg: string) {
+      if (!errorBox) return;
+      errorBox.textContent = msg;
+      errorBox.classList.remove('hidden');
+    }
+
+    function clearError() {
+      if (!errorBox) return;
+      errorBox.textContent = '';
+      errorBox.classList.add('hidden');
+    }
+
+    function showFormView() {
+      clearError();
+      if (modalStepBadge) modalStepBadge.textContent = 'Checkout Cepat';
+      formView?.classList.remove('hidden');
+      paymentView?.classList.add('hidden');
+      if (confirmBtn) confirmBtn.disabled = false;
+      if (confirmLabel) confirmLabel.textContent = defaultCtaText;
+    }
+
+    function closeModal() {
+      modal?.classList.add('hidden');
+    }
+
+    // Open modal from any .buy-trigger button
+    document.querySelectorAll('.buy-trigger').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const el = btn as HTMLElement;
+        if (modalTitle) modalTitle.textContent = el.dataset.buyTitle || '';
+        if (modalPrice) modalPrice.textContent = el.dataset.buyPrice || '';
+        defaultCtaText = el.dataset.buyCta || 'Bayar & Unduh Otomatis';
+        showFormView();
+        modal?.classList.remove('hidden');
+      });
+    });
+
+    closeModalBtn?.addEventListener('click', closeModal);
+    paymentDoneBtn?.addEventListener('click', closeModal);
+    paymentBackBtn?.addEventListener('click', showFormView);
+
+    if (modal) {
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) closeModal();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+          closeModal();
+        }
+      });
+    }
+
+    // Payment method selection
+    const payButtons = document.querySelectorAll('.pay-opt');
+    const activeClasses = ['border-light-primary', 'bg-light-surface-container', 'text-light-primary'];
+    const inactiveClasses = [
+      'border-light-outline-variant',
+      'bg-light-surface-container-lowest',
+      'text-light-on-surface',
+      'hover:bg-light-surface-container-low',
+    ];
+
+    payButtons.forEach(function (opt) {
+      opt.addEventListener('click', function () {
+        const el = opt as HTMLElement;
+        payButtons.forEach(function (btn) {
+          btn.setAttribute('aria-pressed', 'false');
+          btn.classList.remove(...activeClasses);
+          btn.classList.add(...inactiveClasses);
+        });
+        el.setAttribute('aria-pressed', 'true');
+        el.classList.remove(...inactiveClasses);
+        el.classList.add(...activeClasses);
+
+        if (methodInput) methodInput.value = el.dataset.payMethod || '';
+        if (channelInput) channelInput.value = el.dataset.payChannel || '';
+        if (selectedLabel) selectedLabel.textContent = el.dataset.payName || '';
+        clearError();
+      });
+    });
+
+    // Copy VA number
+    copyVaBtn?.addEventListener('click', function () {
+      if (!currentVaValue) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(currentVaValue).catch(function () {});
+      }
+      if (copyVaLabel) {
+        copyVaLabel.textContent = 'Disalin';
+        setTimeout(function () {
+          copyVaLabel.textContent = 'Salin';
+        }, 2000);
+      }
+    });
+
+    // Submit payment charge
+    confirmBtn?.addEventListener('click', async function () {
+      clearError();
+
+      const customerName = (nameInput?.value || '').trim();
+      const customerEmail = (emailInput?.value || '').trim();
+      const method = (methodInput?.value || '').trim();
+      const channel = (channelInput?.value || '').trim();
+      const productTitle = (modalTitle?.textContent || '').trim();
+      const priceText = (modalPrice?.textContent || '').trim();
+
+      if (!customerName) {
+        showError('Silakan masukkan nama lengkap kamu terlebih dahulu.');
+        nameInput?.focus();
+        return;
+      }
+
+      if (!customerEmail || !customerEmail.includes('@')) {
+        showError('Silakan masukkan alamat email yang valid.');
+        emailInput?.focus();
+        return;
+      }
+
+      if (!method) {
+        showError('Silakan pilih metode pembayaran.');
+        return;
+      }
+
+      if (confirmBtn) confirmBtn.disabled = true;
+      if (confirmLabel) confirmLabel.textContent = 'Membuat Pembayaran...';
+
+      try {
+        const res = await fetch('/api/payment/charge', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            productTitle,
+            priceText,
+            customerName,
+            customerEmail,
+            method,
+            channel,
+          }),
+        });
+
+        const result = await res.json().catch(() => null);
+
+        if (!res.ok || !result?.success || !result?.data) {
+          showError(result?.messages || 'Gagal membuat transaksi pembayaran. Silakan coba lagi.');
+          if (confirmBtn) confirmBtn.disabled = false;
+          if (confirmLabel) confirmLabel.textContent = defaultCtaText;
+          return;
+        }
+
+        const tx = result.data;
+
+        // Switch to Step 2
+        if (modalStepBadge) modalStepBadge.textContent = 'Instruksi Pembayaran';
+        if (channelBadge) {
+          channelBadge.textContent =
+            tx.payment_channel || selectedLabel?.textContent || tx.payment_method || 'Pembayaran';
+        }
+        if (statusBadge) {
+          statusBadge.textContent =
+            tx.status === 'pending' ? 'Menunggu Pembayaran' : String(tx.status || 'Pending');
+        }
+        if (amountDisplay) {
+          amountDisplay.textContent =
+            typeof tx.amount === 'number' ? formatRupiah(tx.amount) : priceText;
+        }
+        if (tx.expired_at && expiryRow && expiryDisplay) {
+          expiryDisplay.textContent = formatExpiredAt(tx.expired_at);
+          expiryRow.classList.remove('hidden');
+        } else {
+          expiryRow?.classList.add('hidden');
+        }
+
+        if (refDisplay) refDisplay.textContent = tx.reference || '-';
+        if (txidDisplay) txidDisplay.textContent = tx.transaction_id || '-';
+
+        // Reset specific payment boxes
+        qrisBox?.classList.add('hidden');
+        vaBox?.classList.add('hidden');
+        redirectBox?.classList.add('hidden');
+        currentVaValue = '';
+
+        // 1. QRIS
+        if (tx.qr_url && qrisBox && qrImg && qrDownload) {
+          qrImg.src = tx.qr_url;
+          qrDownload.href = tx.qr_url;
+          qrisBox.classList.remove('hidden');
+        }
+
+        // 2. Virtual Account / Retail
+        if (tx.va_number && vaBox && vaNumber) {
+          currentVaValue = String(tx.va_number);
+          vaNumber.textContent = currentVaValue;
+          const isRetail =
+            tx.payment_channel === 'INDOMARET' || tx.payment_channel === 'ALFAMART';
+          if (vaTitle) {
+            vaTitle.textContent = isRetail ? 'Kode Pembayaran Kasir' : 'Nomor Virtual Account';
+          }
+          if (vaHint) {
+            vaHint.textContent = isRetail
+              ? 'Tunjukkan kode pembayaran di atas kepada kasir dan bayar sesuai nominal.'
+              : 'Transfer tepat sesuai nominal di atas melalui ATM, m-banking, atau internet banking.';
+          }
+          vaBox.classList.remove('hidden');
+        }
+
+        // 3. Redirect / E-Wallet URL
+        const payUrl = tx.checkout_url || tx.payment_url || tx.redirect_url || tx.deeplink;
+        if (payUrl && redirectBox && redirectLink) {
+          redirectLink.href = payUrl;
+          redirectBox.classList.remove('hidden');
+        }
+
+        formView?.classList.add('hidden');
+        paymentView?.classList.remove('hidden');
+      } catch (_err) {
+        showError('Koneksi bermasalah saat membuat pembayaran. Silakan coba lagi.');
+        if (confirmBtn) confirmBtn.disabled = false;
+        if (confirmLabel) confirmLabel.textContent = defaultCtaText;
+      }
+    });
+  })();
+</script>
