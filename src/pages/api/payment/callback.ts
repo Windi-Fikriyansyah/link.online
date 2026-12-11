@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { updateTransactionStatus } from '../../../lib/supabase';
+import { getTransactionByReference, updateTransactionStatus } from '../../../lib/supabase';
+import { sendPaymentSuccessEmail } from '../../../lib/email';
 
 export const prerender = false;
 
@@ -44,19 +45,39 @@ export const POST: APIRoute = async ({ request }) => {
     const payload = JSON.parse(rawBody.toString('utf8')) as Record<string, unknown>;
 
     if (typeof payload.event === 'string' && payload.event.startsWith('withdrawal.')) {
-      // Notifikasi penarikan — balas 200 OK agar tidak dianggap gagal
       console.log('[api/payment/callback] Withdrawal webhook diterima:', {
         event: payload.event,
         status: payload.status,
         internal_reference: payload.internal_reference,
       });
     } else if (!Object.hasOwn(payload, 'event')) {
-      // Notifikasi pembayaran (paid, expired, cancelled)
       const reference = String(payload.reference || '').trim();
       const status = String(payload.status || '').trim().toLowerCase();
 
       if (reference && status) {
+        const existingTx = await getTransactionByReference(reference);
+        const alreadyPaid = existingTx?.status?.toLowerCase() === 'paid';
+
         await updateTransactionStatus(reference, status, payload);
+
+        // Kirim email via Resend hanya saat transisi baru menjadi paid (mencegah email ganda saat retry)
+        if (status === 'paid' && !alreadyPaid && existingTx?.customer_email) {
+          const emailPayload = {
+            to: existingTx.customer_email,
+            customerName: existingTx.customer_name || 'Pelanggan',
+            productTitle: existingTx.product_title,
+            reference,
+            transactionId: String(payload.transaction_id || existingTx.transaction_id || ''),
+            amount: Number(payload.amount || existingTx.amount || 0),
+            paymentChannel: String(payload.payment_channel || existingTx.payment_channel || ''),
+            paymentMethod: String(payload.payment_method || existingTx.payment_method || ''),
+          };
+
+          // Jalankan non-blocking agar webhook tetap membalas 200 OK dengan cepat
+          void sendPaymentSuccessEmail(emailPayload).catch((err) => {
+            console.error('[api/payment/callback] Gagal kirim email Resend:', err);
+          });
+        }
       }
     } else {
       console.log('[api/payment/callback] Event tidak dikenali:', payload.event);
