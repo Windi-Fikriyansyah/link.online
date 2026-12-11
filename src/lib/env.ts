@@ -1,4 +1,4 @@
-export type RuntimeEnv = Record<string, string | undefined>;
+export type RuntimeEnv = Record<string, unknown>;
 
 /**
  * Akses statis agar Vite/Astro dapat membaca variabel dari .env lokal maupun build-time.
@@ -27,6 +27,12 @@ function getStaticMetaEnv(key: string): string | undefined {
       return import.meta.env.RESEND_FROM_EMAIL;
     case 'PRODUCT_DOWNLOAD_URL':
       return import.meta.env.PRODUCT_DOWNLOAD_URL;
+    case 'PRODUCT_R2_FILE_KEY':
+      return import.meta.env.PRODUCT_R2_FILE_KEY;
+    case 'APP_BASE_URL':
+      return import.meta.env.APP_BASE_URL;
+    case 'DOWNLOAD_TOKEN_SECRET':
+      return import.meta.env.DOWNLOAD_TOKEN_SECRET;
     default:
       return undefined;
   }

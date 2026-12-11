@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { getEnv } from '../../../lib/env';
+import { buildSecureDownloadUrl } from '../../../lib/download';
 import { getTransactionByReference, updateTransactionStatus } from '../../../lib/supabase';
 import { sendPaymentSuccessEmail } from '../../../lib/email';
 
@@ -61,6 +62,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
         // Kirim email via Resend hanya saat transisi baru menjadi paid (mencegah email ganda saat retry)
         if (status === 'paid' && !alreadyPaid && existingTx?.customer_email) {
+          const origin = new URL(request.url).origin;
+          const downloadUrl = buildSecureDownloadUrl(reference, origin, runtimeEnv);
+
           const emailPromise = sendPaymentSuccessEmail(
             {
               to: existingTx.customer_email,
@@ -71,6 +75,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
               amount: Number(payload.amount || existingTx.amount || 0),
               paymentChannel: String(payload.payment_channel || existingTx.payment_channel || ''),
               paymentMethod: String(payload.payment_method || existingTx.payment_method || ''),
+              downloadUrl,
             },
             runtimeEnv
           ).catch((err) => {

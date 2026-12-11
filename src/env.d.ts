@@ -1,6 +1,21 @@
 /// <reference types="astro/client" />
 
-type RuntimeEnv = Record<string, string | undefined>;
+interface R2ObjectBodyLike {
+  body: ReadableStream;
+  size: number;
+  etag?: string;
+  httpMetadata?: {
+    contentType?: string;
+  };
+}
+
+interface R2BucketLike {
+  get(key: string): Promise<R2ObjectBodyLike | null>;
+}
+
+type RuntimeEnv = Record<string, string | undefined> & {
+  DOWNLOADS_BUCKET?: R2BucketLike;
+};
 
 interface CloudflareExecutionContext {
   waitUntil(promise: Promise<unknown>): void;
