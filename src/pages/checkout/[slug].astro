@@ -32,7 +32,7 @@ const firstChannel = groups[0]?.channels[0];
       >
         <a
           href={`/produk/${product.slug}`}
-          class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs -ml-gutter-sm min-h-[36px] rounded-full text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change"
+          class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs -ml-gutter-sm min-h-[36px] rounded-full text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change shrink-0"
         >
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
           <span class="font-label text-label-md">Kembali</span>
@@ -55,17 +55,17 @@ const firstChannel = groups[0]?.channels[0];
       <main class="px-page-margin md:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
         <!-- Product Summary Card -->
         <section
-          class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm flex items-center gap-gutter-md"
+          class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm flex items-start sm:items-center gap-gutter-sm sm:gap-gutter-md"
         >
           <img
             src={product.image}
             alt={product.imageAlt}
-            class="w-20 h-20 rounded-md object-cover bg-light-surface-container shrink-0"
+            class="w-16 h-16 sm:w-20 sm:h-20 rounded-md object-cover bg-light-surface-container shrink-0"
           />
           <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
             <span class="font-label text-label-sm text-light-primary">{product.meta}</span>
             <h1 class="font-title text-title-md text-light-on-surface">{product.title}</h1>
-            <div class="flex items-baseline gap-gutter-sm">
+            <div class="flex flex-wrap items-baseline gap-gutter-sm">
               <span class="font-mono text-mono-md tabular-nums text-light-primary">
                 {product.price}
               </span>
@@ -138,7 +138,7 @@ const firstChannel = groups[0]?.channels[0];
                   <span class="font-label text-label-sm text-light-on-surface-variant">
                     {group.label}
                   </span>
-                  <div class="grid grid-cols-2 gap-gutter-xs">
+                  <div class="grid grid-cols-1 min-[380px]:grid-cols-2 gap-gutter-xs">
                     {group.channels.map((ch) => {
                       const isSelected =
                         firstChannel &&

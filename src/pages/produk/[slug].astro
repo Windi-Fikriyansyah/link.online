@@ -28,7 +28,7 @@ const relatedProducts = allProducts.filter((item) => item.slug !== product.slug)
       >
         <a
           href="/"
-          class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs -ml-gutter-sm min-h-[36px] rounded-full text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change"
+          class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs -ml-gutter-sm min-h-[36px] rounded-full text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change shrink-0"
         >
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
           <span class="font-label text-label-md">Kembali</span>
@@ -48,7 +48,7 @@ const relatedProducts = allProducts.filter((item) => item.slug !== product.slug)
         <button
           id="share-product-btn"
           type="button"
-          class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs min-h-[36px] rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+          class="inline-flex items-center gap-gutter-xs px-gutter-sm sm:px-gutter-md py-gutter-xs min-h-[36px] rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary shrink-0"
         >
           <span class="material-symbols-outlined text-[16px]" aria-hidden="true">share</span>
           <span id="share-product-label" class="font-label text-label-md">Bagikan</span>
@@ -197,14 +197,14 @@ const relatedProducts = allProducts.filter((item) => item.slug !== product.slug)
         <!-- Specifications Grid -->
         <section class="flex flex-col gap-gutter-sm">
           <h2 class="font-title text-title-md text-light-on-surface">Informasi Produk</h2>
-          <dl class="grid grid-cols-2 gap-gutter-sm">
+          <dl class="grid grid-cols-1 min-[360px]:grid-cols-2 gap-gutter-sm">
             {
               product.specs.map((spec) => (
-                <div class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-sm flex flex-col gap-gutter-xs">
+                <div class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-sm flex flex-col gap-gutter-xs min-w-0">
                   <dt class="font-label text-label-sm text-light-on-surface-variant">
                     {spec.label}
                   </dt>
-                  <dd class="font-title text-body-md font-semibold text-light-on-surface">
+                  <dd class="font-title text-body-md font-semibold text-light-on-surface break-words">
                     {spec.value}
                   </dd>
                 </div>
@@ -251,7 +251,7 @@ const relatedProducts = allProducts.filter((item) => item.slug !== product.slug)
                   <img
                     src={item.image}
                     alt={item.imageAlt}
-                    class="w-20 h-20 rounded-md object-cover bg-light-surface-container shrink-0"
+                    class="w-16 h-16 sm:w-20 sm:h-20 rounded-md object-cover bg-light-surface-container shrink-0"
                   />
                   <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
                     <span class="font-label text-label-md text-light-primary">{item.meta}</span>
