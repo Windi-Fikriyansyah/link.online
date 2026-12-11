@@ -115,7 +115,7 @@ export async function sendPaymentSuccessEmail(
       </div>
 
       <div style="border-top: 1px solid #E0BEC1; background-color: #FFF0F0; padding: 14px 24px; text-align: center; font-size: 12px; color: #594143;">
-        Webkite · lynk.id/webkite
+        Webkite · link.webkite.online
       </div>
     </div>
   </body>
