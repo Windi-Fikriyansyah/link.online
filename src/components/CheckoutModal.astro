@@ -371,7 +371,7 @@ const firstChannel = groups[0]?.channels[0];
     const paymentBackBtn = document.getElementById('payment-back-btn');
     const paymentDoneBtn = document.getElementById('payment-done-btn');
 
-    let defaultCtaText = 'Bayar & Unduh Otomatis';
+    let defaultCtaText = 'Bayar';
     let currentVaValue = '';
 
     function formatRupiah(amount: number) {
@@ -420,7 +420,7 @@ const firstChannel = groups[0]?.channels[0];
         const el = btn as HTMLElement;
         if (modalTitle) modalTitle.textContent = el.dataset.buyTitle || '';
         if (modalPrice) modalPrice.textContent = el.dataset.buyPrice || '';
-        defaultCtaText = el.dataset.buyCta || 'Bayar & Unduh Otomatis';
+        defaultCtaText = el.dataset.buyCta || 'Bayar';
         showFormView();
         modal?.classList.remove('hidden');
       });

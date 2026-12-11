@@ -82,7 +82,7 @@ export const allProducts: ProductDetail[] = [
     price: 'Rp 149.000',
     originalPrice: 'Rp 249.000',
     buttonLabel: 'Beli Sekarang',
-    ctaModalLabel: 'Bayar & Unduh Otomatis',
+    ctaModalLabel: 'Bayar',
     highlights: [
       'Deteksi otomatis hingga 20 game engine (Unreal Engine, Unity, RPG Maker, dll.)',
       'Manajemen unit teks lengkap dengan status terjemahan & pencarian cepat',

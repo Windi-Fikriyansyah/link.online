@@ -244,7 +244,7 @@ const firstChannel = groups[0]?.channels[0];
       const confirmBtn = document.getElementById('confirm-pay-btn') as HTMLButtonElement | null;
       const confirmLabel = document.getElementById('confirm-pay-label');
 
-      const defaultCtaText = confirmBtn?.dataset.ctaLabel || 'Bayar & Unduh Otomatis';
+      const defaultCtaText = confirmBtn?.dataset.ctaLabel || 'Bayar';
 
       function showError(msg: string) {
         if (!errorBox) return;
